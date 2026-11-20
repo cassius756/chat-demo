@@ -52,9 +52,23 @@ const abortTransaction = (tx: { abort(): void }) => {
   }
 }
 
+let persistRequested = false
+
+/** 首次打开数据库时申请持久化存储，降低浏览器在空间压力下驱逐 IndexedDB 数据的风险；被拒绝不影响使用。 */
+const requestPersistentStorage = () => {
+  if (persistRequested) {
+    return
+  }
+  persistRequested = true
+  navigator.storage?.persist?.().catch(() => {
+    // 不支持持久化的环境直接跳过
+  })
+}
+
 // 每个操作拿到连接后立即创建事务；IndexedDB 按创建顺序执行范围重叠的事务，读取总能看到之前发起的写入。
-const getDB = () =>
-  (dbPromise ??= openDB<ChatDB>('chat-demo', DB_VERSION, {
+const getDB = () => {
+  requestPersistentStorage()
+  return (dbPromise ??= openDB<ChatDB>('chat-demo', DB_VERSION, {
     upgrade(db, _oldVersion, _newVersion, tx) {
       // 初始化当前格式需要的存储与索引，不迁移旧消息。
       for (const name of ['sessions', 'files', 'sessionsStaging', 'filesStaging'] as const) {
@@ -74,6 +88,7 @@ const getDB = () =>
     dbPromise = null
     throw error
   }))
+}
 
 export const loadSessionSummaries = async (): Promise<SessionSummary[]> =>
   (await (await getDB()).getAll('sessionSummaries')).map(toSessionSummary)
