@@ -51,8 +51,8 @@
   align-items: flex-start;
   gap: 6px;
   margin-top: 8px;
-  font-size: 14px;
-  line-height: 22px;
+  font-size: var(--ds-font-size-m);
+  line-height: 1.375rem;
   color: var(--dsw-alias-state-error-primary);
 
   > svg {
@@ -114,7 +114,7 @@
   width: fit-content;
   margin-top: 16px;
   padding: 4px 10px 4px 4px;
-  border-radius: 100px;
+  border-radius: var(--ds-radius-pill);
   border: 1px solid var(--dsw-alias-border-l2);
   background-color: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);

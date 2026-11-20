@@ -33,12 +33,12 @@
   margin: 0 4px;
   padding: 9px 10px 9px 8px;
   border: none;
-  border-radius: 12px;
+  border-radius: var(--ds-radius-m);
   background-color: transparent;
   color: var(--dsw-alias-label-primary);
   font: inherit;
-  font-size: 14px;
-  line-height: 22px;
+  font-size: var(--ds-font-size-m);
+  line-height: 1.375rem;
   text-align: left;
   cursor: pointer;
   user-select: none;
@@ -76,8 +76,8 @@
   min-height: 60px;
   padding: 12px 0;
   color: var(--dsw-alias-label-primary);
-  font-size: 14px;
-  line-height: 22px;
+  font-size: var(--ds-font-size-m);
+  line-height: 1.375rem;
 
   & + & {
     box-shadow: inset 0 1px 0 0 var(--dsw-alias-border-l2-darkmode-thin);
@@ -100,8 +100,8 @@
 }
 
 .label {
-  font-size: 14px;
-  line-height: 22px;
+  font-size: var(--ds-font-size-m);
+  line-height: 1.375rem;
 }
 
 .uploadButton {
@@ -169,12 +169,12 @@
   height: 82px;
   padding: 21px 32px;
   border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 12px;
+  border-radius: var(--ds-radius-m);
   background-color: transparent;
   color: var(--dsw-alias-label-primary);
   font: inherit;
-  font-size: 14px;
-  line-height: 22px;
+  font-size: var(--ds-font-size-m);
+  line-height: 1.375rem;
   text-align: center;
   white-space: nowrap;
   cursor: pointer;
@@ -193,14 +193,14 @@
 }
 
 .description {
-  font-size: 12px;
-  line-height: 18px;
+  font-size: var(--ds-font-size-xs);
+  line-height: 1.125rem;
   color: var(--dsw-alias-label-tertiary);
 }
 
 .error {
-  font-size: 12px;
-  line-height: 18px;
+  font-size: var(--ds-font-size-xs);
+  line-height: 1.125rem;
   color: var(--dsw-alias-state-error-primary);
 }
 
@@ -217,14 +217,14 @@
   align-items: center;
   box-sizing: border-box;
   height: var(--ds-control-height-xl);
-  font-size: 14px;
-  line-height: 24px;
+  font-size: var(--ds-font-size-m);
+  line-height: 1.5rem;
 }
 
 .apiKeySaved {
   justify-content: space-between;
   padding: 0 10px 0 16px;
-  border-radius: 28px;
+  border-radius: var(--ds-radius-xl);
   background-color: var(--dsw-specific-login-input);
 }
 
@@ -239,7 +239,7 @@
 .apiKeyInput {
   gap: 12px;
   padding: 0 14px;
-  border-radius: 22px;
+  border-radius: var(--ds-radius-xl);
   border: 1px solid var(--dsw-alias-border-l2);
   transition: border-color var(--ds-transition-duration) var(--ds-ease-in-out);
 
@@ -279,7 +279,7 @@
   background: none;
   color: var(--dsw-alias-brand-text);
   font: inherit;
-  line-height: 22px;
+  line-height: 1.375rem;
   cursor: pointer;
 
   &:disabled {
@@ -370,9 +370,9 @@
     height: 52px;
     padding: 0 12px 0 16px;
     border: none;
-    border-radius: 40px;
+    border-radius: var(--ds-radius-pill);
     background-color: var(--dsw-specific-login-input);
-    font-size: 16px;
+    font-size: var(--ds-font-size-l);
   }
 
   .apiKeySaved svg {
@@ -392,12 +392,12 @@
   height: 52px;
   margin: 16px 8px 0;
   border: none;
-  border-radius: 100px;
+  border-radius: var(--ds-radius-pill);
   background-color: var(--dsw-alias-button-primary-fill);
-  color: var(--dsw-static-neutral-bluish-00);
+  color: var(--dsw-alias-label-primary-foreground);
   font: inherit;
-  font-size: 17px;
-  line-height: 24px;
+  font-size: var(--ds-font-size-l);
+  line-height: 1.5rem;
   font-weight: 500;
   cursor: pointer;
 
@@ -446,8 +446,8 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 12px;
-  line-height: 18px;
+  font-size: var(--ds-font-size-xs);
+  line-height: 1.125rem;
   color: var(--dsw-alias-label-secondary);
 }
 

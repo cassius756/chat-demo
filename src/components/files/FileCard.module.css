@@ -7,7 +7,7 @@
   width: 240px;
   min-height: 64px;
   padding: 0 12px 0 14px;
-  border-radius: 16px;
+  border-radius: var(--ds-radius-l);
   border: 1px solid var(--dsw-alias-border-l2);
   background-color: var(--dsw-specific-input-major);
   cursor: default;
@@ -85,8 +85,8 @@
 
 .caption {
   overflow: hidden;
-  font-size: 14px;
-  line-height: 22px;
+  font-size: var(--ds-font-size-m);
+  line-height: 1.375rem;
   font-weight: 400;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -95,8 +95,8 @@
 
 .subCaption {
   overflow: hidden;
-  font-size: 12px;
-  line-height: 18px;
+  font-size: var(--ds-font-size-xs);
+  line-height: 1.125rem;
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--dsw-alias-label-tertiary);

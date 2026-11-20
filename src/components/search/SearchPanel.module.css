@@ -26,8 +26,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
-  line-height: 22px;
+  font-size: var(--ds-font-size-m);
+  line-height: 1.375rem;
   font-weight: 500;
 }
 
@@ -46,7 +46,7 @@
 .item {
   margin-bottom: 6px;
   padding: 12px;
-  border-radius: 12px;
+  border-radius: var(--ds-radius-m);
   transition: background-color var(--ds-transition-duration) var(--ds-ease-in-out);
 
   &:hover {

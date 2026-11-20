@@ -30,13 +30,13 @@
 
 .title {
   margin-top: 16px;
-  font-size: 20px;
-  line-height: 28px;
+  font-size: var(--ds-font-size-xl);
+  line-height: 1.75rem;
 }
 
 .desc {
   margin-top: 16px;
-  font-size: 14px;
-  line-height: 22px;
+  font-size: var(--ds-font-size-m);
+  line-height: 1.375rem;
   color: var(--dsw-alias-label-tertiary);
 }

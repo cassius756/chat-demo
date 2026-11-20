@@ -10,8 +10,8 @@
   margin-left: 8px;
   color: var(--dsw-alias-label-primary);
   font-family: var(--ds-font-family-code);
-  font-size: 12px;
-  line-height: 18px;
+  font-size: var(--ds-font-size-xs);
+  line-height: 1.125rem;
 }
 
 .button {
@@ -21,12 +21,12 @@
   height: 28px;
   padding: 0 10px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--ds-radius-s);
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font: inherit;
-  font-size: 13px;
-  line-height: 20px;
+  font-size: var(--ds-font-size-s);
+  line-height: 1.25rem;
   cursor: pointer;
   user-select: none;
 

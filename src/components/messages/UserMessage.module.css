@@ -31,9 +31,9 @@
   max-width: calc(100% - 88px);
   box-sizing: border-box;
   padding: 10px 16px;
-  border-radius: 22px;
-  font-size: 16px;
-  line-height: 24px;
+  border-radius: var(--ds-radius-xl);
+  font-size: var(--ds-font-size-l);
+  line-height: 1.5rem;
   color: var(--dsw-alias-label-primary);
   background-color: var(--dsw-specific-bubble);
   white-space: pre-wrap;
@@ -74,7 +74,7 @@
   width: 100%;
   box-sizing: border-box;
   border: 1px solid var(--dsw-alias-brand-primary);
-  border-radius: 22px;
+  border-radius: var(--ds-radius-xl);
   background-color: var(--dsw-alias-bg-base);
   overflow: hidden;
 }
@@ -90,8 +90,8 @@
   outline: none;
   resize: none;
   font: inherit;
-  font-size: 16px;
-  line-height: 24px;
+  font-size: var(--ds-font-size-l);
+  line-height: 1.5rem;
   color: var(--dsw-alias-label-primary);
   background: transparent;
 }

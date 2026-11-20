@@ -2,8 +2,8 @@
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
-  font-size: 12px;
-  line-height: 17px;
+  font-size: var(--ds-font-size-xs);
+  line-height: 1.0625rem;
   color: var(--dsw-alias-label-caption);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -91,7 +91,7 @@
 .glyph {
   position: relative;
   display: flex;
-  color: var(--dsw-static-neutral-bluish-00);
+  color: var(--dsw-alias-label-primary-foreground);
   animation: fadeIn 0.1s ease-out 0.26s both;
 }
 

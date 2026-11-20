@@ -110,7 +110,7 @@
   margin-top: 6px;
 }
 .ds-markdown li::marker {
-  line-height: 28px;
+  line-height: 1.75rem;
   color: var(--dsw-alias-label-secondary);
 }
 
@@ -197,7 +197,7 @@
   font-family: var(--ds-font-family-code);
   font-size: 0.875em !important;
   background-color: var(--dsw-alias-markdown-inline-code);
-  border-radius: 6px;
+  border-radius: var(--ds-radius-s);
   padding: 0 5px;
 }
 .ds-markdown {
@@ -216,7 +216,7 @@
 
 .ds-markdown {
   table code {
-    font-size: 13px;
+    font-size: var(--ds-font-size-s);
   }
 }
 
@@ -312,7 +312,7 @@
 
 .md-code-block {
   --dsl-code-block-banner-background-color: var(--dsw-alias-markdown-code-block-banner);
-  --dsl-code-block-border-radius: 12px;
+  --dsl-code-block-border-radius: var(--ds-radius-m);
   --dsl-code-block-banner-font: var(--dsw-font-xs-13);
   --dsl-code-block-content-font: var(--dsw-font-markdown-code-block);
 
@@ -376,5 +376,5 @@
   min-height: 160px;
   padding: 16px;
   color: var(--dsw-alias-label-secondary);
-  font-size: 14px;
+  font-size: var(--ds-font-size-m);
 }

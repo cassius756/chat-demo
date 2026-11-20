@@ -5,9 +5,9 @@
   box-sizing: border-box;
   height: 40px;
   padding: 9px 6px 9px 10px;
-  border-radius: 12px;
-  font-size: 14px;
-  line-height: 22px;
+  border-radius: var(--ds-radius-m);
+  font-size: var(--ds-font-size-m);
+  line-height: 1.375rem;
   color: var(--dsw-alias-label-primary);
   cursor: pointer;
 
@@ -36,7 +36,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  line-height: 18px;
+  line-height: 1.125rem;
 }
 
 .action {
@@ -50,12 +50,12 @@
   width: 100%;
   height: 40px;
   padding: 0 10px;
-  border-radius: 12px;
+  border-radius: var(--ds-radius-m);
   border: 1px solid var(--dsw-alias-brand-primary);
   background-color: var(--dsw-specific-input-major);
   color: var(--dsw-alias-label-primary);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--ds-font-size-m);
   outline: none;
 }
 
@@ -69,18 +69,18 @@
   .item {
     height: 44px;
     padding: 11px 6px 11px 12px;
-    border-radius: 16px;
-    font-size: 16px;
+    border-radius: var(--ds-radius-l);
+    font-size: var(--ds-font-size-l);
   }
 
   .title {
-    line-height: 22px;
+    line-height: 1.375rem;
   }
 
   .renameInput {
     height: 44px;
     padding: 0 12px;
-    border-radius: 16px;
-    font-size: 16px;
+    border-radius: var(--ds-radius-l);
+    font-size: var(--ds-font-size-l);
   }
 }

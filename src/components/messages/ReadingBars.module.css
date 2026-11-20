@@ -3,13 +3,7 @@
 }
 
 .loading .bar {
-  fill: var(--dsw-static-neutral-300);
-}
-
-[data-ds-dark-theme] {
-  .loading .bar {
-    fill: var(--dsw-static-neutral-550);
-  }
+  fill: var(--dsw-alias-reading-bar);
 }
 
 .sweep {

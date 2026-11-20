@@ -12,7 +12,21 @@ body {
   --ds-control-height-s: 32px;
   --ds-control-height-xs: 28px;
 
-  --ds-font-size-m: 14px;
+  /* 字号档位（rem）：跟随系统字体缩放；px 等值见注释 */
+  --ds-font-size-2xs: 0.6875rem; /* 11 */
+  --ds-font-size-xs: 0.75rem; /* 12 */
+  --ds-font-size-s: 0.8125rem; /* 13 */
+  --ds-font-size-m: 0.875rem; /* 14 */
+  --ds-font-size-l: 1rem; /* 16（15/17 归并） */
+  --ds-font-size-xl: 1.25rem; /* 20 */
+  --ds-font-size-2xl: 1.5rem; /* 24 */
+
+  /* 圆角档位 */
+  --ds-radius-s: 8px; /* 原 6/8/10 */
+  --ds-radius-m: 12px;
+  --ds-radius-l: 16px; /* 原 18 */
+  --ds-radius-xl: 24px; /* 原 22/28 */
+  --ds-radius-pill: 100px; /* 原 40/100/4096，胶囊/全圆 */
 
   --ds-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
 
@@ -155,6 +169,9 @@ body {
   --dsw-alias-state-error-primary: var(--dsw-static-red-600);
   --dsw-alias-state-error-secondary: var(--dsw-static-red-400);
   --dsw-alias-toast-bg: var(--dsw-static-neutral-bluish-800);
+  --dsw-alias-label-inverted-secondary: var(--dsw-static-neutral-100);
+  --dsw-alias-brand-text-inverted: var(--dsw-static-blue-400);
+  --dsw-alias-reading-bar: var(--dsw-static-neutral-300);
   --dsw-specific-bubble: var(--dsw-static-blue-50);
   --dsw-specific-input-major: var(--dsw-static-neutral-bluish-00);
   --dsw-specific-login-input: var(--dsw-static-neutral-bluish-50);
@@ -206,6 +223,9 @@ body[data-ds-dark-theme] {
   --dsw-alias-state-error-primary: var(--dsw-static-red-400);
   --dsw-alias-state-error-secondary: var(--dsw-static-red-400);
   --dsw-alias-toast-bg: var(--dsw-static-neutral-bluish-750);
+  --dsw-alias-label-inverted-secondary: var(--dsw-static-neutral-100);
+  --dsw-alias-brand-text-inverted: var(--dsw-static-blue-400);
+  --dsw-alias-reading-bar: var(--dsw-static-neutral-550);
   --dsw-specific-bubble: var(--dsw-static-neutral-bluish-850);
   --dsw-specific-input-major: var(--dsw-static-neutral-bluish-850);
   --dsw-specific-login-input: var(--dsw-static-neutral-bluish-900);

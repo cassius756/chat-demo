@@ -21,9 +21,9 @@
   width: 380px;
   max-width: calc(100vw - 32px);
   padding: 22px 24px;
-  border-radius: 24px;
-  font-size: 14px;
-  line-height: 22px;
+  border-radius: var(--ds-radius-xl);
+  font-size: var(--ds-font-size-m);
+  line-height: 1.375rem;
   color: var(--dsw-alias-label-primary);
   background-color: var(--dsw-alias-bg-layer-2);
   box-shadow:
@@ -42,8 +42,8 @@
 }
 
 .title {
-  font-size: 16px;
-  line-height: 24px;
+  font-size: var(--ds-font-size-l);
+  line-height: 1.5rem;
   font-weight: 500;
 }
 

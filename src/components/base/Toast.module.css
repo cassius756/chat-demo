@@ -9,14 +9,14 @@
   max-width: min(calc(100vw - 28px), 480px);
   margin: 0 auto;
   padding: 12px 18px;
-  border-radius: 12px;
+  border-radius: var(--ds-radius-m);
   border: 1px solid var(--dsw-alias-border-inverted);
-  font-size: 14px;
-  line-height: 22px;
+  font-size: var(--ds-font-size-m);
+  line-height: 1.375rem;
   text-align: center;
   word-break: break-word;
   white-space: pre-wrap;
-  color: var(--dsw-static-neutral-100);
+  color: var(--dsw-alias-label-inverted-secondary);
   background-color: var(--dsw-alias-toast-bg);
   box-shadow:
     0 0 4px 2px rgba(0, 0, 0, 0.04),
@@ -44,7 +44,7 @@
 
 /* 整条提示不拦截点击，只有链接可点 */
 .link {
-  color: var(--dsw-static-blue-400);
+  color: var(--dsw-alias-brand-text-inverted);
   text-decoration: none;
   pointer-events: auto;
 

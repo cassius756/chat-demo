@@ -26,8 +26,8 @@
   min-width: 0;
   padding-left: 4px;
   overflow: hidden;
-  font-size: 20px;
-  line-height: 22px;
+  font-size: var(--ds-font-size-xl);
+  line-height: 1.375rem;
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -44,12 +44,12 @@
   width: 100%;
   height: 40px;
   padding: 0 16px;
-  border-radius: 100px;
+  border-radius: var(--ds-radius-pill);
   border: 1px solid rgba(103, 158, 254, 0);
   background: var(--dsw-alias-button-elevated-fill);
   color: var(--dsw-alias-label-primary);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--ds-font-size-m);
   font-weight: 500;
   cursor: pointer;
   user-select: none;
@@ -109,8 +109,8 @@
   top: 0;
   z-index: 20;
   padding: 2px 10px;
-  font-size: 12px;
-  line-height: 18px;
+  font-size: var(--ds-font-size-xs);
+  line-height: 1.125rem;
   font-weight: 500;
   color: var(--dsw-alias-label-tertiary);
   background-color: var(--dsw-specific-sidebar-fill);
@@ -131,7 +131,7 @@
   margin-block: auto;
   padding: 6px 2px 6px 6px;
   border: none;
-  border-radius: 12px;
+  border-radius: var(--ds-radius-m);
   background: none;
   font: inherit;
   text-align: left;
@@ -162,7 +162,7 @@
   min-width: 0;
   margin-left: 4px;
   overflow: hidden;
-  font-size: 14px;
+  font-size: var(--ds-font-size-m);
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--dsw-alias-label-primary);
@@ -186,7 +186,7 @@
   height: 40px;
   padding: 0 2px;
   box-sizing: border-box;
-  border-radius: 100px;
+  border-radius: var(--ds-radius-pill);
   border: 1px solid var(--dsw-alias-border-l2);
   background: var(--dsw-alias-bg-layer-3);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
@@ -216,8 +216,8 @@
 
   .sectionHeader {
     padding: 4px 10px 3px;
-    font-size: 14px;
-    line-height: 22px;
+    font-size: var(--ds-font-size-m);
+    line-height: 1.375rem;
   }
 
   .bottom {
@@ -241,7 +241,7 @@
 
   .settingsLabel {
     margin-left: 10px;
-    font-size: 16px;
-    line-height: 22px;
+    font-size: var(--ds-font-size-l);
+    line-height: 1.375rem;
   }
 }

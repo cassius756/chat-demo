@@ -52,8 +52,8 @@
 .caveat {
   width: 100%;
   padding: 6px 0;
-  font-size: 11px;
-  line-height: 16px;
+  font-size: var(--ds-font-size-2xs);
+  line-height: 1rem;
   text-align: center;
   color: var(--dsw-alias-label-tertiary);
   user-select: none;

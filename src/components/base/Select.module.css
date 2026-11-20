@@ -9,12 +9,12 @@
   height: 36px;
   padding: 0 42px 0 14px;
   border: none;
-  border-radius: 18px;
+  border-radius: var(--ds-radius-l);
   background: var(--dsw-specific-selector);
   color: var(--dsw-alias-label-primary);
   font: inherit;
-  font-size: 14px;
-  line-height: 22px;
+  font-size: var(--ds-font-size-m);
+  line-height: 1.375rem;
   white-space: nowrap;
   cursor: pointer;
   outline: none;
@@ -68,7 +68,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: var(--ds-radius-m);
   border: 1px solid var(--dsw-alias-border-inverted);
   background: var(--dsw-specific-menu);
   box-shadow:
@@ -85,9 +85,9 @@
   gap: 8px;
   min-height: 40px;
   padding: 4px 10px;
-  border-radius: 10px;
-  font-size: 14px;
-  line-height: 22px;
+  border-radius: var(--ds-radius-s);
+  font-size: var(--ds-font-size-m);
+  line-height: 1.375rem;
   color: var(--dsw-alias-label-primary);
   white-space: normal;
   cursor: pointer;

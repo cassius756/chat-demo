@@ -11,8 +11,8 @@
 
 .count {
   color: var(--dsw-alias-label-tertiary);
-  font-size: 15px;
-  line-height: 18px;
+  font-size: var(--ds-font-size-l);
+  line-height: 1.125rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

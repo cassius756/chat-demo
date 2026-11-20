@@ -8,7 +8,7 @@
   box-sizing: border-box;
   min-width: 124px;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: var(--ds-radius-m);
   background-color: var(--dsw-specific-menu);
   box-shadow:
     0 0 1px rgba(0, 0, 0, 0.2),
@@ -21,9 +21,9 @@
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-  border-radius: 8px;
-  font-size: 14px;
-  line-height: 24px;
+  border-radius: var(--ds-radius-s);
+  font-size: var(--ds-font-size-m);
+  line-height: 1.5rem;
   color: var(--dsw-alias-label-primary);
   cursor: pointer;
   user-select: none;
@@ -35,7 +35,7 @@
 
 .icon {
   display: flex;
-  font-size: 16px;
+  font-size: var(--ds-font-size-l);
 }
 
 .danger {
