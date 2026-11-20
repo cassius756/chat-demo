@@ -25,9 +25,9 @@ type Settings = {
   fontSize: 's' | 'm' | 'l' | 'xl'
   /** 控件密度 */
   density: 'comfortable' | 'compact'
-  /** 动效开关 */
-  motion: boolean
-  /** 聊天背景：theme 跟随主题包 | #rrggbb 纯色 */
+  /** 动效：auto 跟随系统减弱动效偏好，on/off 显式开关 */
+  motion: 'auto' | 'on' | 'off'
+  /** 聊天背景：theme 跟随主题包 | custom 用户自传壁纸 | #rrggbb 纯色 */
   chatBackground: string
   /** 生效的主题包 id；default 为内置主题 */
   activeThemeId: string
@@ -105,6 +105,10 @@ export const normalizeAccent = (value: string): string => {
   return /^#[0-9a-f]{6}$/.test(trimmed) ? trimmed : ''
 }
 
+/** 兼容旧布尔存储：'false' → off，其余 → auto（跟随系统） */
+const initialMotion = (saved: string | null): 'auto' | 'on' | 'off' =>
+  saved === 'off' || saved === 'false' ? 'off' : saved === 'on' || saved === 'true' ? 'on' : 'auto'
+
 const initialEnum = <T extends string>(
   values: readonly T[],
   fallback: T,
@@ -153,7 +157,7 @@ export const useSettings = create<Settings>(() => ({
   accent: normalizeAccent(read(KEYS.accent) ?? ''),
   fontSize: initialEnum(['s', 'm', 'l', 'xl'], 'm', read(KEYS.fontSize)),
   density: initialEnum(['comfortable', 'compact'], 'comfortable', read(KEYS.density)),
-  motion: read(KEYS.motion) !== 'false',
+  motion: initialMotion(read(KEYS.motion)),
   chatBackground: normalizeAccent(read(KEYS.chatBackground) ?? '') || 'theme',
   activeThemeId: read(KEYS.activeThemeId) ?? 'default',
 }))
@@ -221,14 +225,17 @@ export const setDensity = (density: Settings['density']) => {
   useSettings.setState({ density })
 }
 
-export const setMotion = (motion: boolean) => {
-  write(KEYS.motion, String(motion))
+export const setMotion = (motion: Settings['motion']) => {
+  write(KEYS.motion, motion)
   useSettings.setState({ motion })
 }
 
 export const setChatBackground = (chatBackground: string) => {
-  const normalized = chatBackground === 'theme' ? 'theme' : normalizeAccent(chatBackground)
-  write(KEYS.chatBackground, normalized && normalized !== 'theme' ? normalized : null)
+  const normalized =
+    chatBackground === 'theme' || chatBackground === 'custom'
+      ? chatBackground
+      : normalizeAccent(chatBackground)
+  write(KEYS.chatBackground, normalized.match(/^#/) ? normalized : null)
   useSettings.setState({ chatBackground: normalized || 'theme' })
 }
 

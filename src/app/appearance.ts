@@ -2,7 +2,9 @@ import { Capacitor } from '@capacitor/core'
 import { useSettings } from '../services/settings.js'
 import {
   deriveAccentPalette,
+  findBuiltInTheme,
   loadTheme,
+  loadWallpaper,
   THEME_COLOR_KEYS,
   type ThemePackage,
 } from '../services/themes.js'
@@ -18,9 +20,17 @@ const COMPACT_HEIGHTS = `
 `
 const MOTION_OFF = `
   body { --ds-transition-duration: 0s; --ds-transition-duration-slow: 0s; }
+  body[data-motion-off] *,
+  body[data-motion-off] *::before,
+  body[data-motion-off] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 `
 
 let themeCache: { id: string; data: ThemePackage | null } | null = null
+let customWallpaperCache: { data: string } | null | undefined
 let applySeq = 0
 
 const setStyle = (id: string, css: string | null) => {
@@ -66,7 +76,7 @@ const themeCss = (theme: ThemePackage): string => {
   return rules.join('\n')
 }
 
-const accentCss = (accent: string): string | null => {
+const accentCss = (accent: string): string => {
   const palette = deriveAccentPalette(accent)
   const { light, dark } = palette
   return `
@@ -111,6 +121,38 @@ const resolveAccentHex = async (setting: string): Promise<string> => {
   return ''
 }
 
+let manifestUrl: string | null = null
+
+/** PWA manifest 动态化：以当前背景色生成 blob manifest，安装时读取最新配色 */
+const syncManifest = (bgLight: string) => {
+  let link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
+  const manifest = {
+    name: 'ChatDemo',
+    short_name: 'ChatDemo',
+    display: 'standalone',
+    start_url: '.',
+    background_color: bgLight,
+    theme_color: bgLight,
+    icons: [
+      { src: 'pwa/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: 'pwa/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+  }
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' })
+  )
+  if (manifestUrl) {
+    URL.revokeObjectURL(manifestUrl)
+  }
+  manifestUrl = url
+  if (!link) {
+    link = document.createElement('link')
+    link.rel = 'manifest'
+    document.head.appendChild(link)
+  }
+  link.href = url
+}
+
 const syncChrome = (bgLight: string, bgDark: string) => {
   for (const [scheme, color] of [
     ['light', bgLight],
@@ -125,6 +167,7 @@ const syncChrome = (bgLight: string, bgDark: string) => {
     }
     meta.setAttribute('content', color)
   }
+  syncManifest(bgLight)
   if (Capacitor.isNativePlatform()) {
     const dark = window.matchMedia('(prefers-color-scheme: dark)').matches
     void import('./platformColor.js')
@@ -137,22 +180,65 @@ const syncChrome = (bgLight: string, bgDark: string) => {
   }
 }
 
-const currentBg = (isDark: boolean): string =>
-  getComputedStyle(document.body)
-    .getPropertyValue(isDark ? '--dsw-alias-bg-base' : '--dsw-alias-bg-base')
-    .trim() || (isDark ? '#1f2024' : '#ffffff')
+const currentBg = (): string =>
+  getComputedStyle(document.body).getPropertyValue('--dsw-alias-bg-base').trim() || '#ffffff'
+
+const resolveTheme = async (id: string): Promise<ThemePackage | null> => {
+  if (id === 'default') {
+    return null
+  }
+  const builtIn = findBuiltInTheme(id)
+  if (builtIn) {
+    return builtIn
+  }
+  return (await loadTheme(id))?.data ?? null
+}
+
+const applyChatBackground = async (
+  setting: string,
+  theme: ThemePackage | null,
+  isDark: boolean
+) => {
+  const rootStyle = document.documentElement.style
+  let imageData: string | undefined
+  let tiled = false
+  if (setting === 'custom') {
+    if (customWallpaperCache === undefined) {
+      try {
+        customWallpaperCache = (await loadWallpaper()) ?? null
+      } catch {
+        customWallpaperCache = null
+      }
+    }
+    imageData = customWallpaperCache?.data
+  } else if (setting === 'theme') {
+    imageData = theme?.wallpaper?.data
+    tiled = theme?.wallpaper?.tiled === true
+  }
+  if (imageData) {
+    rootStyle.removeProperty('--app-chat-bg')
+    // 暗色模式给壁纸叠压暗层，避免亮色壁纸刺眼
+    const dim = isDark ? 'linear-gradient(rgba(10, 12, 16, 0.55), rgba(10, 12, 16, 0.55)), ' : ''
+    rootStyle.setProperty('--app-chat-bg-image', `${dim}url("${imageData}")`)
+    rootStyle.setProperty('--app-chat-bg-repeat', tiled ? 'repeat' : 'no-repeat')
+    rootStyle.setProperty('--app-chat-bg-size', tiled ? 'auto' : 'cover')
+  } else if (/^#[0-9a-f]{6}$/.test(setting)) {
+    rootStyle.setProperty('--app-chat-bg', setting)
+    rootStyle.removeProperty('--app-chat-bg-image')
+  } else {
+    rootStyle.removeProperty('--app-chat-bg')
+    rootStyle.removeProperty('--app-chat-bg-image')
+  }
+}
 
 const applyAppearance = async () => {
   const seq = ++applySeq
   const settings = useSettings.getState()
+  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches
 
-  // 1. 主题包（id 变化才重新读库）
+  // 1. 主题包（内置主题或存储主题；id 变化才重新读库）
   if (!themeCache || themeCache.id !== settings.activeThemeId) {
-    const data =
-      settings.activeThemeId === 'default'
-        ? null
-        : ((await loadTheme(settings.activeThemeId))?.data ?? null)
-    themeCache = { id: settings.activeThemeId, data }
+    themeCache = { id: settings.activeThemeId, data: await resolveTheme(settings.activeThemeId) }
   }
   const theme = themeCache.data
   setStyle('app-theme-style', theme ? themeCss(theme) : null)
@@ -167,48 +253,45 @@ const applyAppearance = async () => {
   // 3. 字号（rem token 跟随根字号缩放）
   document.documentElement.style.fontSize = `${16 * (FONT_SCALE[settings.fontSize] ?? 1)}px`
 
-  // 4. 密度 / 5. 动效
+  // 4. 密度 / 5. 动效（auto 跟随系统减弱动效偏好）
   setStyle('app-density-style', settings.density === 'compact' ? COMPACT_HEIGHTS : null)
-  setStyle('app-motion-style', settings.motion ? null : MOTION_OFF)
-  document.body.toggleAttribute('data-motion-off', !settings.motion)
+  const motionOff =
+    settings.motion === 'off' ||
+    (settings.motion === 'auto' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  setStyle('app-motion-style', motionOff ? MOTION_OFF : null)
+  document.body.toggleAttribute('data-motion-off', motionOff)
 
-  // 6. 聊天背景：主题包壁纸或纯色覆盖
-  const rootStyle = document.documentElement.style
-  if (settings.chatBackground !== 'theme') {
-    rootStyle.setProperty('--app-chat-bg', settings.chatBackground)
-    rootStyle.removeProperty('--app-chat-bg-image')
-  } else if (theme?.wallpaper) {
-    rootStyle.removeProperty('--app-chat-bg')
-    rootStyle.setProperty('--app-chat-bg-image', `url("${theme.wallpaper.data}")`)
-    rootStyle.setProperty('--app-chat-bg-repeat', theme.wallpaper.tiled ? 'repeat' : 'no-repeat')
-    rootStyle.setProperty('--app-chat-bg-size', theme.wallpaper.tiled ? 'auto' : 'cover')
-  } else {
-    rootStyle.removeProperty('--app-chat-bg')
-    rootStyle.removeProperty('--app-chat-bg-image')
-  }
+  // 6. 聊天背景：自传壁纸 / 主题包壁纸 / 纯色
+  await applyChatBackground(settings.chatBackground, theme, isDark)
 
-  // 7. 状态栏与地址栏染色（样式注入完成后再取生效值）
+  // 7. 状态栏、地址栏与 PWA manifest（样式注入完成后再取生效值）
   if (seq === applySeq) {
     requestAnimationFrame(() => {
       if (seq !== applySeq) {
         return
       }
-      syncChrome(currentBg(false), currentBg(true))
+      const bgCurrent = currentBg()
+      // 当前模式的 computed 值只反映本模式；另一模式从主题数据推断
+      const themeBgDark = theme?.dark?.bgBase
+      const themeBgLight = theme?.light.bgBase
+      const bgLight = isDark ? (themeBgLight ?? '#ffffff') : bgCurrent
+      const bgDark = isDark ? bgCurrent : (themeBgDark ?? '#1f2024')
+      syncChrome(bgLight, bgDark)
     })
   }
 }
 
 let subscribed = false
 
-/** 应用启动时调用一次；订阅设置变化自动重新注入 */
+/** 应用启动时调用一次；订阅设置与系统偏好变化自动重新注入 */
 export const setupAppearance = () => {
   if (subscribed) {
     return
   }
   subscribed = true
   useSettings.subscribe(() => void applyAppearance())
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    void applyAppearance()
-  })
+  for (const query of ['(prefers-color-scheme: dark)', '(prefers-reduced-motion: reduce)']) {
+    window.matchMedia(query).addEventListener('change', () => void applyAppearance())
+  }
   void applyAppearance()
 }

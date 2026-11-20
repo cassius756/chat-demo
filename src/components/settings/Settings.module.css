@@ -585,3 +585,21 @@
     cursor: pointer;
   }
 }
+
+/* 主题条目双色预览点 */
+.themeSwatch {
+  display: inline-flex;
+  margin-right: 6px;
+  vertical-align: -2px;
+
+  span {
+    width: 10px;
+    height: 10px;
+    border-radius: var(--ds-radius-pill);
+    border: 1px solid var(--dsw-alias-border-l2);
+
+    & + span {
+      margin-left: -4px;
+    }
+  }
+}

@@ -217,3 +217,171 @@ export const deleteTheme = async (id: string): Promise<void> => {
 
 export const loadTheme = async (id: string): Promise<StoredTheme | undefined> =>
   (await getThemeDB()).get('themes', id)
+
+// ---------- 对比度（WCAG） ----------
+
+/** WCAG 对比度比值（1-21）；任一非 #rrggbb 返回 null */
+export const contrastRatio = (a: string, b: string): number | null => {
+  if (!/^#[0-9a-f]{6}$/.test(a) || !/^#[0-9a-f]{6}$/.test(b)) {
+    return null
+  }
+  const la = relativeLuminance(a)
+  const lb = relativeLuminance(b)
+  const lighter = Math.max(la, lb)
+  const darker = Math.min(la, lb)
+  return (lighter + 0.05) / (darker + 0.05)
+}
+
+/** 主题包最关键的文字/背景对比是否可读（WCAG AA 大文本下限 3:1）；未定义相关键时不判定 */
+export const themeContrastWarning = (theme: ThemePackage): boolean => {
+  const check = (colors: ThemeColors): boolean => {
+    const ratio = contrastRatio(colors.labelPrimary ?? '', colors.bgBase ?? '')
+    return ratio !== null && ratio < 3
+  }
+  return (
+    check(theme.light) ||
+    (theme.dark !== undefined && Object.keys(theme.dark).length > 0 && check(theme.dark))
+  )
+}
+
+// ---------- 自定义壁纸（assets 表，key 固定 'chat-wallpaper'） ----------
+
+export interface AssetDB extends DBSchema {
+  assets: { key: string; value: { id: string; data: string; tiled?: boolean } }
+}
+
+let assetDbPromise: Promise<IDBPDatabase<AssetDB>> | null = null
+
+const getAssetDB = () =>
+  (assetDbPromise ??= (async () => {
+    const { openDB } = await import('idb')
+    return openDB<AssetDB>('chat-demo-themes', 1, {
+      upgrade(db) {
+        // 与 themes 同库不同表；已存在（版本1建过）时跳过
+        if (!db.objectStoreNames.contains('assets')) {
+          try {
+            db.createObjectStore('assets')
+          } catch {
+            // upgrade 内版本冲突时由调用侧兜底
+          }
+        }
+      },
+    }).catch((error: unknown) => {
+      assetDbPromise = null
+      throw error
+    })
+  })())
+
+const WALLPAPER_KEY = 'chat-wallpaper'
+
+export const saveWallpaper = async (data: string): Promise<void> => {
+  ;(await getAssetDB()).put('assets', { id: WALLPAPER_KEY, data }, WALLPAPER_KEY)
+}
+
+export const loadWallpaper = async (): Promise<{ data: string; tiled?: boolean } | undefined> =>
+  (await getAssetDB()).get('assets', WALLPAPER_KEY)
+
+export const clearWallpaper = async (): Promise<void> => {
+  ;(await getAssetDB()).delete('assets', WALLPAPER_KEY)
+}
+
+// ---------- 内置主题 ----------
+
+/** 内置主题不走存储，id 以 builtin: 前缀区分 */
+export const BUILT_IN_THEMES: { id: string; data: ThemePackage }[] = [
+  {
+    id: 'builtin:forest',
+    data: validateThemePackage({
+      name: '森林',
+      version: 1,
+      light: {
+        brandPrimary: '#2f855a',
+        brandText: '#2f855a',
+        bgBase: '#f4f9f5',
+        bgLayer2: '#eef6ef',
+        bgLayer3: '#e9f3eb',
+        bubble: '#dcefe2',
+      },
+      dark: {
+        brandPrimary: '#48bb78',
+        brandText: '#48bb78',
+        bgBase: '#141b16',
+        bgLayer2: '#182119',
+        bgLayer3: '#1c2720',
+        bubble: '#20301f',
+      },
+    }),
+  },
+  {
+    id: 'builtin:ocean',
+    data: validateThemePackage({
+      name: '海洋',
+      version: 1,
+      light: {
+        brandPrimary: '#0b6e8f',
+        brandText: '#0b6e8f',
+        bgBase: '#f3f9fc',
+        bgLayer2: '#eaf4f9',
+        bgLayer3: '#e2eff6',
+        bubble: '#d7ecf5',
+      },
+      dark: {
+        brandPrimary: '#38bdf8',
+        brandText: '#38bdf8',
+        bgBase: '#0f1a20',
+        bgLayer2: '#13202a',
+        bgLayer3: '#16252f',
+        bubble: '#132c3a',
+      },
+    }),
+  },
+  {
+    id: 'builtin:violet',
+    data: validateThemePackage({
+      name: '暗夜紫',
+      version: 1,
+      light: {
+        brandPrimary: '#6b46c1',
+        brandText: '#6b46c1',
+        bgBase: '#faf8fd',
+        bgLayer2: '#f4effb',
+        bgLayer3: '#efe8f8',
+        bubble: '#e6dcf7',
+      },
+      dark: {
+        brandPrimary: '#a78bfa',
+        brandText: '#a78bfa',
+        bgBase: '#15121c',
+        bgLayer2: '#1a1524',
+        bgLayer3: '#1f1930',
+        bubble: '#271e3f',
+      },
+    }),
+  },
+  {
+    id: 'builtin:amber',
+    data: validateThemePackage({
+      name: '暖阳',
+      version: 1,
+      light: {
+        brandPrimary: '#b7791f',
+        brandText: '#975a16',
+        bgBase: '#fdfaf3',
+        bgLayer2: '#f9f3e8',
+        bgLayer3: '#f5eddc',
+        bubble: '#f3e6c8',
+      },
+      dark: {
+        brandPrimary: '#d69e2e',
+        brandText: '#d69e2e',
+        bgBase: '#1c1710',
+        bgLayer2: '#221c12',
+        bgLayer3: '#272016',
+        bubble: '#332a17',
+      },
+    }),
+  },
+]
+
+export const findBuiltInTheme = (id: string): ThemePackage | undefined =>
+  BUILT_IN_THEMES.find((theme) => theme.id === id)?.data

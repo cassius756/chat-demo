@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   atThemeToPackage,
   desktopPaletteToPackage,
+  extractAtThemeWallpaper,
   parseAtTheme,
   parseDesktopPalette,
 } from './telegramTheme.js'
@@ -51,5 +52,24 @@ describe('desktopPaletteToPackage', () => {
     expect(theme.light.bgBase).toBe('#f0f4f8')
     expect(theme.light.brandPrimary).toBe('#5b8def')
     expect(theme.light.labelSecondary).toBe('#808080')
+  })
+})
+
+describe('attheme 壁纸与渐变', () => {
+  it('渐变键取两色均值', () => {
+    const palette = parseAtTheme('chat_outBubbleGradient: #FF5ABA45-#FFA8C756\n')
+    // (#5ABA45 + #A8C756) / 2 ≈ #81b04d
+    expect(palette.chat_outBubbleGradient).toBe('#81c14e')
+  })
+
+  it('提取末尾 JPEG 壁纸段', () => {
+    const fakeJpeg = '/9j/' + 'A'.repeat(1200)
+    const wallpaper = extractAtThemeWallpaper(`chat_inBubble: #FFEFF6F1\n${fakeJpeg}\n`)
+    expect(wallpaper).toBe('data:image/jpeg;base64,' + fakeJpeg)
+  })
+
+  it('无壁纸与短行误判返回 null', () => {
+    expect(extractAtThemeWallpaper('chat_inBubble: #FFEFF6F1')).toBeNull()
+    expect(extractAtThemeWallpaper('shortbase64line')).toBeNull()
   })
 })

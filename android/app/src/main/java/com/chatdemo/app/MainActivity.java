@@ -1,5 +1,7 @@
 package com.chatdemo.app;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Build;
 import android.util.TypedValue;
@@ -14,14 +16,26 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 public class MainActivity extends BridgeActivity {
 
+    static final String PREFS = "appearance";
+    static final String KEY_BG = "lastBg";
+
     @Override
     public void onCreate(android.os.Bundle savedInstanceState) {
         registerPlugin(PlatformColor.class);
         super.onCreate(savedInstanceState);
+        // 冷启动时把窗口背景换成上次生效的主题底色，缩短启动屏与主题的色差
+        try {
+            String bg = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_BG, "");
+            if (bg.matches("#[0-9a-fA-F]{6}")) {
+                getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.parseColor(bg)));
+            }
+        } catch (Exception ignored) {
+            // 读取失败保持默认启动屏
+        }
     }
 
     /**
-     * 平台外观能力：Material You 动态取色与状态栏联动。
+     * 平台外观能力：Material You 动态取色、状态栏联动与启动背景记忆。
      * 动态取色读取 DeviceDefault 主题的 colorPrimary（Android 12+ 由系统 monet 注入）。
      */
     @CapacitorPlugin(name = "PlatformColor")
@@ -57,6 +71,9 @@ public class MainActivity extends BridgeActivity {
                     Window window = getActivity().getWindow();
                     window.setStatusBarColor(color);
                     window.setNavigationBarColor(color);
+                    // 记住底色，下次冷启动窗口背景直接对齐主题
+                    SharedPreferences prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                    prefs.edit().putString(KEY_BG, hex).apply();
                 } catch (Exception ignored) {
                     // 窗口不可用时忽略
                 }

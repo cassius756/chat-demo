@@ -24,7 +24,7 @@ const argbToHex = (value: string): string | null => {
   return '#' + hex.slice(-6).toLowerCase()
 }
 
-/** 解析 .attheme 文本（每行 `key: #AARRGGBB`） */
+/** 解析 .attheme 文本（每行 `key: #AARRGGBB`；渐变键取两色均值） */
 export const parseAtTheme = (text: string): Palette => {
   const palette: Palette = {}
   for (const line of text.split(/\r?\n/)) {
@@ -34,13 +34,40 @@ export const parseAtTheme = (text: string): Palette => {
     }
     const key = line.slice(0, separator).trim()
     const value = line.slice(separator + 1).trim()
-    // 跳过壁纸等非颜色段（base64 追加内容行内无合法颜色）
-    const hex = argbToHex(value)
+    const hex = value.includes('-') ? averageGradient(value) : argbToHex(value)
     if (key && hex) {
       palette[key] = hex
     }
   }
   return palette
+}
+
+/**
+ * 提取 .attheme 末尾的壁纸：无键名的超长 base64 段，解码首字节为图片魔数才采纳。
+ * 返回 data URL；无壁纸返回 null。
+ */
+export const extractAtThemeWallpaper = (text: string): string | null => {
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim()
+    // 壁纸是超长 base64（JPEG/PNG/WebP），排除键值行与短行
+    if (trimmed.length < 1000 || trimmed.includes(':')) {
+      continue
+    }
+    if (!/^[A-Za-z0-9+/=]+$/.test(trimmed)) {
+      continue
+    }
+    const prefix = trimmed.slice(0, 32)
+    if (prefix.startsWith('/9j/')) {
+      return 'data:image/jpeg;base64,' + trimmed
+    }
+    if (prefix.startsWith('iVBOR')) {
+      return 'data:image/png;base64,' + trimmed
+    }
+    if (prefix.startsWith('UklGR')) {
+      return 'data:image/webp;base64,' + trimmed
+    }
+  }
+  return null
 }
 
 /** 解析 colors.tdesktop-palette 文本（每行 `key: rrggbb`，支持 // 注释） */
@@ -63,6 +90,16 @@ export const parseDesktopPalette = (text: string): Palette => {
     }
   }
   return palette
+}
+
+/** 渐变键取两色均值：`chat_outBubbleGradient: #FF5ABA45-#FFA8C756` */
+const averageGradient = (value: string): string | null => {
+  const parts = value.split('-').map((part) => argbToHex(part))
+  if (parts.length !== 2 || parts.some((part) => part === null)) {
+    return null
+  }
+  const [a, b] = parts as [string, string]
+  return mixColors(a, b, 0.5)
 }
 
 /** Android attheme 键 → 主题包键 */
@@ -143,9 +180,15 @@ const buildPackage = (light: Record<string, string>, name: string): ThemePackage
     dark: deriveDark(light),
   })
 
-/** 从 .attheme 文本构建主题包 */
-export const atThemeToPackage = (text: string, name: string): ThemePackage =>
-  buildPackage(fromPalette(parseAtTheme(text), AT_MAP), name)
+/** 从 .attheme 文本构建主题包（含末尾壁纸提取） */
+export const atThemeToPackage = (text: string, name: string): ThemePackage => {
+  const themePackage = buildPackage(fromPalette(parseAtTheme(text), AT_MAP), name)
+  const wallpaper = extractAtThemeWallpaper(text)
+  if (wallpaper && wallpaper.length <= 3_500_000) {
+    return validateThemePackage({ ...themePackage, wallpaper: { data: wallpaper } })
+  }
+  return themePackage
+}
 
 /** 从桌面调色板文本构建主题包 */
 export const desktopPaletteToPackage = (text: string, name: string): ThemePackage =>
