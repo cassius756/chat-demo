@@ -7,7 +7,7 @@ export type Locale = 'zh-CN' | 'en-US'
 /** 主题偏好；默认跟随系统 */
 export type ThemePreference = 'light' | 'dark' | 'system'
 
-/** 本机设置，存 localStorage：API Key、API 服务地址、语言、明暗主题、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态、字号/密度/动效 */
+/** 本机设置，存 localStorage：API Key、API 服务地址、语言、明暗主题、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态 */
 type Settings = {
   apiKey: string | null
   /** 自定义 API 服务地址；空串表示使用构建期默认地址（https://api.deepseek.com） */
@@ -19,12 +19,6 @@ type Settings = {
   thinking: boolean
   search: boolean
   siderCollapsed: boolean
-  /** 界面字号档位（缩放根字号） */
-  fontSize: 's' | 'm' | 'l' | 'xl'
-  /** 控件密度 */
-  density: 'comfortable' | 'compact'
-  /** 动效：auto 跟随系统减弱动效偏好，on/off 显式开关 */
-  motion: 'auto' | 'on' | 'off'
 }
 
 const KEYS = {
@@ -37,9 +31,6 @@ const KEYS = {
   thinking: 'chat-demo:thinking',
   search: 'chat-demo:search',
   siderCollapsed: 'chat-demo:sider-collapsed',
-  fontSize: 'chat-demo:font-size',
-  density: 'chat-demo:density',
-  motion: 'chat-demo:motion',
 } as const
 
 const read = (key: string) => {
@@ -90,16 +81,6 @@ const initialLocation = (): UserLocation | null => {
   }
 }
 
-/** 兼容旧布尔存储：'false' → off，其余 → auto（跟随系统） */
-const initialMotion = (saved: string | null): 'auto' | 'on' | 'off' =>
-  saved === 'off' || saved === 'false' ? 'off' : saved === 'on' || saved === 'true' ? 'on' : 'auto'
-
-const initialEnum = <T extends string>(
-  values: readonly T[],
-  fallback: T,
-  saved: string | null
-): T => ((values as readonly string[]).includes(saved ?? '') ? (saved as T) : fallback)
-
 /** 未保存过时跟随系统 */
 const initialThemePreference = (): ThemePreference => {
   const saved = read(KEYS.themePreference)
@@ -139,9 +120,6 @@ export const useSettings = create<Settings>(() => ({
   thinking: read(KEYS.thinking) === 'true',
   search: read(KEYS.search) === 'true',
   siderCollapsed: read(KEYS.siderCollapsed) === 'true',
-  fontSize: initialEnum(['s', 'm', 'l', 'xl'], 'm', read(KEYS.fontSize)),
-  density: initialEnum(['comfortable', 'compact'], 'comfortable', read(KEYS.density)),
-  motion: initialMotion(read(KEYS.motion)),
 }))
 
 export const setLocale = (locale: Locale) => {
@@ -189,19 +167,4 @@ export const setSearch = (search: boolean) => {
 export const setSiderCollapsed = (siderCollapsed: boolean) => {
   write(KEYS.siderCollapsed, String(siderCollapsed))
   useSettings.setState({ siderCollapsed })
-}
-
-export const setFontSize = (fontSize: Settings['fontSize']) => {
-  write(KEYS.fontSize, fontSize)
-  useSettings.setState({ fontSize })
-}
-
-export const setDensity = (density: Settings['density']) => {
-  write(KEYS.density, density)
-  useSettings.setState({ density })
-}
-
-export const setMotion = (motion: Settings['motion']) => {
-  write(KEYS.motion, motion)
-  useSettings.setState({ motion })
 }
