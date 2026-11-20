@@ -84,3 +84,39 @@
     font-size: 16px;
   }
 }
+
+/* 会话系统提示词弹窗 */
+.promptDialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.promptDialogHint {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.promptDialogInput {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 140px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 22px;
+  resize: vertical;
+
+  &:focus {
+    outline: none;
+    border-color: var(--dsw-alias-brand-primary);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}

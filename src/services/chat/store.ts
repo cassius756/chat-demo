@@ -476,6 +476,36 @@ export const renameSession = (id: string, title: string) => {
   }
 }
 
+/** 读取会话级系统提示词；未加载的会话从 IndexedDB 读，失败按空处理（界面显示为跟随全局） */
+export const getSessionSystemPrompt = async (id: string): Promise<string> => {
+  const cached = getSession(id)
+  if (cached) {
+    return cached.systemPrompt ?? ''
+  }
+  try {
+    return (await db.loadSession(id))?.systemPrompt ?? ''
+  } catch (error) {
+    db.reportStorageError('read session prompt')(error)
+    return ''
+  }
+}
+
+/** 设置会话级系统提示词；空串清除（跟随全局）。不改 updatedAt，避免打乱会话列表排序。 */
+export const setSessionSystemPrompt = (id: string, prompt: string) => {
+  if (get().importingHistory || deletingSessions.has(id)) {
+    return
+  }
+  const systemPrompt = prompt.trim() || undefined
+  if (getSession(id)) {
+    updateSession(id, (session) => ({ ...session, systemPrompt }))
+    persist(id)
+  } else {
+    void db
+      .updateSessionPrompt(id, systemPrompt)
+      .catch(db.reportStorageError('update session prompt'))
+  }
+}
+
 /**
  * 删除会话；本地原件仅在没有其他会话引用时清理。远端文件不删：导入、编辑、重新生成都会复用同一个附件，
  * 同一服务端文件可能被多个会话引用，不维护引用计数。
@@ -999,8 +1029,11 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           useSettings.getState().apiKey ?? '',
           {
             model: initial.model ?? MODEL,
-            // 系统提示词只在设置（对话外）修改：全局设置 > 官方默认
-            system: resolveSystemPrompt(useSettings.getState().systemPrompt),
+            // 生效优先级：会话级提示词 > 全局设置 > 官方默认身份
+            system: resolveSystemPrompt(
+              getSession(sessionId)?.systemPrompt,
+              useSettings.getState().systemPrompt
+            ),
             messages,
             thinking: { type: initial.thinking ? 'enabled' : 'disabled' },
             safety_check: SAFETY_CHECK,

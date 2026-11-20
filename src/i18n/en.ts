@@ -137,7 +137,11 @@ export const en = {
   systemPromptPlaceholder:
     'Customize the assistant identity, style and rules; empty = official default',
   systemPromptDescription:
-    'Applies to all chats; editable only in Settings. Custom text replaces the default entirely — include identity wording yourself if needed.',
+    'Applies to all chats; individual sessions can override it via the sidebar menu. Custom text replaces the default entirely — include identity wording yourself if needed.',
+  sessionItemMenuPromptOption: 'System prompt',
+  sessionPromptTitle: 'Session system prompt',
+  sessionPromptDescription: 'Applies to this session only; empty follows the global setting.',
+  sessionPromptFollowGlobal: 'Follow global',
   historyImport: 'Import chat history',
   historyImportConfirm: 'Import',
   historyImportConfirmTitle: 'Import chat history?',
