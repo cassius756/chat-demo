@@ -7,9 +7,11 @@ export type Locale = 'zh-CN' | 'en-US'
 /** 主题偏好；默认跟随系统 */
 export type ThemePreference = 'light' | 'dark' | 'system'
 
-/** 本机设置，存 localStorage：API Key、语言、主题、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态 */
+/** 本机设置，存 localStorage：API Key、API 服务地址、语言、主题、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态 */
 type Settings = {
   apiKey: string | null
+  /** 自定义 API 服务地址；空串表示使用构建期默认地址（https://api.deepseek.com） */
+  apiOrigin: string
   locale: Locale
   themePreference: ThemePreference
   location: UserLocation | null
@@ -21,6 +23,7 @@ type Settings = {
 
 const KEYS = {
   apiKey: 'chat-demo:api-key',
+  apiOrigin: 'chat-demo:api-origin',
   locale: 'chat-demo:locale',
   location: 'chat-demo:location',
   themePreference: 'chat-demo:theme-preference',
@@ -84,11 +87,32 @@ const initialThemePreference = (): ThemePreference => {
   return saved === 'light' || saved === 'dark' ? saved : 'system'
 }
 
+/**
+ * 规范化自定义 API 地址：去空白与尾部斜杠，保留协议/主机/路径（支持带子路径的网关）；
+ * 非 http(s)、含查询串或无法解析的一律归为空串（即回落默认地址）。
+ */
+export const normalizeApiOrigin = (value: string): string => {
+  const trimmed = value.trim().replace(/\/+$/, '')
+  if (!trimmed) {
+    return ''
+  }
+  try {
+    const url = new URL(trimmed)
+    if ((url.protocol !== 'http:' && url.protocol !== 'https:') || url.search || url.hash) {
+      return ''
+    }
+    return `${url.protocol}//${url.host}${url.pathname.replace(/\/+$/, '')}`
+  } catch {
+    return ''
+  }
+}
+
 /** 未保存过时使用服务端默认音色 stella（海星） */
 const initialTtsVoice = (): TtsVoice => (read(KEYS.ttsVoice) === 'tide' ? 'tide' : 'stella')
 
 export const useSettings = create<Settings>(() => ({
   apiKey: read(KEYS.apiKey),
+  apiOrigin: normalizeApiOrigin(read(KEYS.apiOrigin) ?? ''),
   locale: initialLocale(),
   location: initialLocation(),
   themePreference: initialThemePreference(),
@@ -122,6 +146,12 @@ export const setTtsVoice = (ttsVoice: TtsVoice) => {
 export const setApiKey = (apiKey: string | null) => {
   write(KEYS.apiKey, apiKey)
   useSettings.setState({ apiKey })
+}
+
+export const setApiOrigin = (apiOrigin: string) => {
+  const normalized = normalizeApiOrigin(apiOrigin)
+  write(KEYS.apiOrigin, normalized || null)
+  useSettings.setState({ apiOrigin: normalized })
 }
 
 export const setThinking = (thinking: boolean) => {
