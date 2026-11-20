@@ -252,16 +252,16 @@ export const bindChatPersistence = () => {
   }
 }
 
-/** 按当前开关创建回复：深度思考对应 thinking，智能搜索控制 deepseek_web_search。 */
-const createReply = (): AssistantMessage => {
-  const { thinking, search } = useSettings.getState()
+/** 按当前开关创建回复：会话级覆盖优先，其次全局设置（思考/搜索随回复快照保存）。 */
+const createReply = (session?: Session): AssistantMessage => {
+  const settings = useSettings.getState()
   return {
     id: createId(),
     role: 'assistant',
     createdAt: Date.now(),
     model: MODEL,
-    thinking,
-    search,
+    thinking: session?.thinking ?? settings.thinking,
+    search: session?.search ?? settings.search,
     prefix: true,
     status: 'pending',
     blocks: [],
@@ -490,19 +490,30 @@ export const getSessionSystemPrompt = async (id: string): Promise<string> => {
   }
 }
 
-/** 设置会话级系统提示词；空串清除（跟随全局）。不改 updatedAt，避免打乱会话列表排序。 */
-export const setSessionSystemPrompt = (id: string, prompt: string) => {
+/** 会话设置可覆盖的字段；undefined 表示清除该覆盖（回落全局/默认） */
+export type SessionSettingsPatch = Partial<
+  Pick<Session, 'systemPrompt' | 'thinking' | 'search' | 'maxOutputTokens'>
+>
+
+/**
+ * 更新会话设置（提示词与参数覆盖）。不改 updatedAt，避免打乱会话列表排序。
+ * systemPrompt 传空串等同清除；其余字段传 undefined 即清除。
+ */
+export const updateSessionSettings = (id: string, patch: SessionSettingsPatch) => {
   if (get().importingHistory || deletingSessions.has(id)) {
     return
   }
-  const systemPrompt = prompt.trim() || undefined
+  const normalized: SessionSettingsPatch = { ...patch }
+  if ('systemPrompt' in normalized) {
+    normalized.systemPrompt = normalized.systemPrompt?.trim() || undefined
+  }
   if (getSession(id)) {
-    updateSession(id, (session) => ({ ...session, systemPrompt }))
+    updateSession(id, (session) => ({ ...session, ...normalized }))
     persist(id)
   } else {
     void db
-      .updateSessionPrompt(id, systemPrompt)
-      .catch(db.reportStorageError('update session prompt'))
+      .updateSessionSettings(id, normalized)
+      .catch(db.reportStorageError('update session settings'))
   }
 }
 
@@ -627,7 +638,7 @@ export const sendMessage = (targetSessionId: string | null) => {
     })),
     createdAt: now,
   }
-  const reply = createReply()
+  const reply = createReply(current)
   updateSession(sessionId, (session) => ({
     ...appendBranch(session, history.at(-1)?.id ?? null, [question, reply]),
     updatedAt: now,
@@ -661,7 +672,7 @@ export const regenerateReply = (sessionId: string, messageId?: string) => {
     return
   }
   const history = path.slice(0, index - 1)
-  const reply = createReply()
+  const reply = createReply(session)
   updateSession(sessionId, (s) => ({
     ...appendBranch(s, question.id, [reply]),
     updatedAt: Date.now(),
@@ -693,7 +704,7 @@ export const editMessage = (sessionId: string, messageId: string, content: strin
     files: previous.files,
     createdAt: Date.now(),
   }
-  const reply = createReply()
+  const reply = createReply(getSession(sessionId))
   updateSession(sessionId, (s) => ({
     ...appendBranch(s, path[index - 1]?.id ?? null, [question, reply]),
     updatedAt: Date.now(),
@@ -1035,6 +1046,10 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             thinking: { type: initial.thinking ? 'enabled' : 'disabled' },
             safety_check: SAFETY_CHECK,
             tools: serverTools(initial.search ?? false),
+            // 会话设置的输出上限（max_tokens）：限制单步推理输出，缺省不传
+            ...(getSession(sessionId)?.maxOutputTokens
+              ? { max_tokens: getSession(sessionId)?.maxOutputTokens }
+              : {}),
             ...(titleRequests.has(controller) ? { title: { enabled: true } } : {}),
           },
           controller.signal

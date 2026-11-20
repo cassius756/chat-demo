@@ -114,8 +114,13 @@ export type Session = {
   messages: Message[]
   /** undefined 表示线性消息列表；null 表示空会话。 */
   rootMessageId?: string | null
-  /** 会话级系统提示词，优先于全局设置；缺省或空白跟随全局。旧数据无此字段。 */
+  /** 会话级系统提示词；缺省或空白用官方默认身份。旧数据无此字段。 */
   systemPrompt?: string
+  /** 会话级参数覆盖：缺省跟随全局设置；一旦设置即为本会话独立值。 */
+  thinking?: boolean
+  search?: boolean
+  /** 单步输出上限（max_tokens）；缺省不限制。 */
+  maxOutputTokens?: number
 }
 
 /** 会话列表元数据；消息只在打开会话时加载。 */

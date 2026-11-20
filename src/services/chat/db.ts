@@ -244,10 +244,15 @@ export const renameSession = async (id: string, title: string): Promise<void> =>
   ])
 }
 
-/** 未打开的会话也可设置提示词；只写详情，摘要与列表排序不受影响。 */
-export const updateSessionPrompt = async (
+/** 未打开的会话也可更新设置；只写详情，摘要与列表排序不受影响。patch 中的 undefined 字段被清除。 */
+export const updateSessionSettings = async (
   id: string,
-  systemPrompt: string | undefined
+  patch: {
+    systemPrompt?: string | undefined
+    thinking?: boolean | undefined
+    search?: boolean | undefined
+    maxOutputTokens?: number | undefined
+  }
 ): Promise<void> => {
   const tx = (await getDB()).transaction(['sessions'], 'readwrite')
   await Promise.all([
@@ -256,10 +261,11 @@ export const updateSessionPrompt = async (
         const sessions = tx.objectStore('sessions')
         const session = await sessions.get(id)
         if (session) {
-          if (systemPrompt === undefined) {
-            delete session.systemPrompt
-          } else {
-            session.systemPrompt = systemPrompt
+          for (const key of ['systemPrompt', 'thinking', 'search', 'maxOutputTokens'] as const) {
+            if (key in patch) {
+              // 覆盖清除时赋 undefined（读取端一律 ?? 回落，语义等价；避免动态 delete 的性能反模式）
+              session[key] = patch[key] as never
+            }
           }
           await sessions.put(session)
         }

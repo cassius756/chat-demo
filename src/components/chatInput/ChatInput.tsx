@@ -9,7 +9,12 @@ import {
 } from '../base/icons.js'
 import { setSearch, setThinking, useSettings } from '../../services/settings.js'
 import { useIsMobile } from '../../app/viewport.js'
-import { sendMessage, stopReply, useChatStore } from '../../services/chat/store.js'
+import {
+  sendMessage,
+  stopReply,
+  updateSessionSettings,
+  useChatStore,
+} from '../../services/chat/store.js'
 import {
   addDraftFiles,
   EMPTY_DRAFT,
@@ -49,10 +54,33 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const streaming = useChatStore(
     (state) => sessionId !== null && Object.hasOwn(state.streaming, sessionId)
   )
-  const thinking = useSettings((state) => state.thinking)
   const importingHistory = useChatStore((state) => state.importingHistory)
   const isMobile = useIsMobile()
-  const search = useSettings((state) => state.search)
+  // 开关显示会话覆盖 > 全局默认；会话内切换写回会话，新对话写全局
+  const globalThinking = useSettings((state) => state.thinking)
+  const globalSearch = useSettings((state) => state.search)
+  const sessionThinking =
+    sessionId !== null
+      ? useChatStore((state) => state.sessionCache[sessionId]?.thinking)
+      : undefined
+  const sessionSearch =
+    sessionId !== null ? useChatStore((state) => state.sessionCache[sessionId]?.search) : undefined
+  const thinking = sessionThinking ?? globalThinking
+  const search = sessionSearch ?? globalSearch
+  const toggleThinking = () => {
+    if (sessionId !== null) {
+      updateSessionSettings(sessionId, { thinking: !thinking })
+    } else {
+      setThinking(!thinking)
+    }
+  }
+  const toggleSearch = () => {
+    if (sessionId !== null) {
+      updateSessionSettings(sessionId, { search: !search })
+    } else {
+      setSearch(!search)
+    }
+  }
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const togglesRef = useRef<HTMLDivElement>(null)
@@ -208,7 +236,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
               className={clsx(styles.toggle, thinking && styles.selected)}
               aria-label={t('thinkingSwitch')}
               aria-pressed={thinking}
-              onClick={() => setThinking(!thinking)}
+              onClick={toggleThinking}
             >
               <IconThinkOutline14 />
               <span className={styles.toggleLabel}>{t('thinkingSwitch')}</span>
@@ -220,7 +248,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
               className={clsx(styles.toggle, search && styles.selected)}
               aria-label={t('search')}
               aria-pressed={search}
-              onClick={() => setSearch(!search)}
+              onClick={toggleSearch}
             >
               <IconGlobeLanguageOutline14 />
               <span className={styles.toggleLabel}>{t('search')}</span>

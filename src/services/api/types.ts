@@ -175,6 +175,8 @@ export type DeepseekReadUrlTool = {
 export type CreateMessageRequest = {
   model: ChatModel
   system: string
+  /** 单步推理的输出上限；缺省由服务端决定。扩展模式下照常生效。 */
+  max_tokens?: number
   messages: MessageParam[]
   thinking: { type: 'enabled' | 'disabled' }
   tools: (DeepseekWebSearchTool | DeepseekReadUrlTool)[]
