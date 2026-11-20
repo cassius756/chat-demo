@@ -1,4 +1,10 @@
-import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction, type StoreNames } from 'idb'
+import {
+  openDB,
+  type DBSchema,
+  type IDBPDatabase,
+  type IDBPTransaction,
+  type StoreNames,
+} from 'idb'
 import { toSessionSummary, type Session, type SessionSummary } from './types.js'
 
 /** IndexedDB 存储结构版本；新增或调整存储、索引时递增。 */
@@ -73,9 +79,11 @@ const requestPersistentStorage = () => {
  */
 const MIGRATIONS: Record<
   number,
-  (db: IDBPDatabase<ChatDB>, tx: IDBPTransaction<ChatDB, StoreNames<ChatDB>[], 'versionchange'>) => void
-> =
-  {}
+  (
+    db: IDBPDatabase<ChatDB>,
+    tx: IDBPTransaction<ChatDB, StoreNames<ChatDB>[], 'versionchange'>
+  ) => void
+> = {}
 
 /**
  * 需要依次执行的迁移版本（oldVersion 升到 newVersion）；只返回登记过的迁移，允许跳版本安装。
@@ -226,6 +234,34 @@ export const renameSession = async (id: string, title: string): Promise<void> =>
           session.title = title
           await sessions.put(session)
           await tx.objectStore('sessionSummaries').put(storedSummary(session))
+        }
+      } catch (error) {
+        abortTransaction(tx)
+        throw error
+      }
+    })(),
+    tx.done,
+  ])
+}
+
+/** 未打开的会话也可设置提示词；只写详情，摘要与列表排序不受影响。 */
+export const updateSessionPrompt = async (
+  id: string,
+  systemPrompt: string | undefined
+): Promise<void> => {
+  const tx = (await getDB()).transaction(['sessions'], 'readwrite')
+  await Promise.all([
+    (async () => {
+      try {
+        const sessions = tx.objectStore('sessions')
+        const session = await sessions.get(id)
+        if (session) {
+          if (systemPrompt === undefined) {
+            delete session.systemPrompt
+          } else {
+            session.systemPrompt = systemPrompt
+          }
+          await sessions.put(session)
         }
       } catch (error) {
         abortTransaction(tx)

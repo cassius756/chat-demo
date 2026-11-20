@@ -12,6 +12,8 @@ type Settings = {
   apiKey: string | null
   /** 自定义 API 服务地址；空串表示使用构建期默认地址（https://api.deepseek.com） */
   apiOrigin: string
+  /** 全局系统提示词；空串表示使用官方默认身份 */
+  systemPrompt: string
   locale: Locale
   themePreference: ThemePreference
   location: UserLocation | null
@@ -24,6 +26,7 @@ type Settings = {
 const KEYS = {
   apiKey: 'chat-demo:api-key',
   apiOrigin: 'chat-demo:api-origin',
+  systemPrompt: 'chat-demo:system-prompt',
   locale: 'chat-demo:locale',
   location: 'chat-demo:location',
   themePreference: 'chat-demo:theme-preference',
@@ -113,6 +116,7 @@ const initialTtsVoice = (): TtsVoice => (read(KEYS.ttsVoice) === 'tide' ? 'tide'
 export const useSettings = create<Settings>(() => ({
   apiKey: read(KEYS.apiKey),
   apiOrigin: normalizeApiOrigin(read(KEYS.apiOrigin) ?? ''),
+  systemPrompt: read(KEYS.systemPrompt) ?? '',
   locale: initialLocale(),
   location: initialLocation(),
   themePreference: initialThemePreference(),
@@ -152,6 +156,12 @@ export const setApiOrigin = (apiOrigin: string) => {
   const normalized = normalizeApiOrigin(apiOrigin)
   write(KEYS.apiOrigin, normalized || null)
   useSettings.setState({ apiOrigin: normalized })
+}
+
+export const setSystemPrompt = (systemPrompt: string) => {
+  const trimmed = systemPrompt.trim()
+  write(KEYS.systemPrompt, trimmed || null)
+  useSettings.setState({ systemPrompt: trimmed })
 }
 
 export const setThinking = (thinking: boolean) => {

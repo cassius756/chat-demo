@@ -15,6 +15,7 @@ import {
   prepareDraftMessage,
 } from './drafts.js'
 import { createLatestReminder } from './latestReminder.js'
+import { resolveSystemPrompt } from './prompt.js'
 import {
   applyEvent,
   canContinueReply,
@@ -34,8 +35,6 @@ import {
 
 /** deepseek-flash 同时支持深度思考与图片输入 */
 const MODEL: ChatModel = 'deepseek-flash'
-/** 所有生成请求统一携带的助手身份说明 */
-const SYSTEM_PROMPT = '该助手为DeepSeek，由深度求索公司创造。'
 /** 保留最近打开的详情；当前会话、生成中及尚未成功保存的会话不淘汰。 */
 const SESSION_CACHE_LIMIT = 5
 /** 安全审核固定开启，所有请求都走扩展模式 */
@@ -474,6 +473,36 @@ export const renameSession = (id: string, title: string) => {
       ),
     }))
     void db.renameSession(id, title).catch(db.reportStorageError('rename session'))
+  }
+}
+
+/** 读取会话级系统提示词；未加载的会话从 IndexedDB 读，失败按空处理（界面显示为跟随全局） */
+export const getSessionSystemPrompt = async (id: string): Promise<string> => {
+  const cached = getSession(id)
+  if (cached) {
+    return cached.systemPrompt ?? ''
+  }
+  try {
+    return (await db.loadSession(id))?.systemPrompt ?? ''
+  } catch (error) {
+    db.reportStorageError('read session prompt')(error)
+    return ''
+  }
+}
+
+/** 设置会话级系统提示词；空串清除（跟随全局）。不改 updatedAt，避免打乱会话列表排序。 */
+export const setSessionSystemPrompt = (id: string, prompt: string) => {
+  if (get().importingHistory || deletingSessions.has(id)) {
+    return
+  }
+  const systemPrompt = prompt.trim() || undefined
+  if (getSession(id)) {
+    updateSession(id, (session) => ({ ...session, systemPrompt }))
+    persist(id)
+  } else {
+    void db
+      .updateSessionPrompt(id, systemPrompt)
+      .catch(db.reportStorageError('update session prompt'))
   }
 }
 
@@ -1000,7 +1029,11 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           useSettings.getState().apiKey ?? '',
           {
             model: initial.model ?? MODEL,
-            system: SYSTEM_PROMPT,
+            // 生效优先级：会话级提示词 > 全局设置 > 官方默认身份
+            system: resolveSystemPrompt(
+              getSession(sessionId)?.systemPrompt,
+              useSettings.getState().systemPrompt
+            ),
             messages,
             thinking: { type: initial.thinking ? 'enabled' : 'disabled' },
             safety_check: SAFETY_CHECK,
