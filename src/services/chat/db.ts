@@ -81,6 +81,68 @@ export const loadSessionSummaries = async (): Promise<SessionSummary[]> =>
 export const loadSession = async (id: string): Promise<Session | undefined> =>
   (await getDB()).get('sessions', id)
 
+/** 用量统计：遍历全部会话里带 usage 的回答消息聚合；仅在设置面板展开时调用 */
+export type UsageStats = {
+  sessionCount: number
+  replyCount: number
+  inputTokens: number
+  outputTokens: number
+  cacheReadTokens: number
+  cacheCreationTokens: number
+  /** 本地时区按日聚合，最多保留最近 30 天，新日期在前 */
+  byDay: { day: string; inputTokens: number; outputTokens: number }[]
+  /** 按输出 token 排序的前 5 个会话；title 为空串时由界面兜底 */
+  topSessions: { id: string; title: string; outputTokens: number }[]
+}
+
+const dayKeyOf = (ms: number) => {
+  const date = new Date(ms)
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+export const loadUsageStats = async (): Promise<UsageStats> => {
+  const sessions = await (await getDB()).getAll('sessions')
+  const totals = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheCreationTokens: 0 }
+  const days = new Map<string, { inputTokens: number; outputTokens: number }>()
+  const perSession: UsageStats['topSessions'] = []
+  let replyCount = 0
+  for (const session of sessions) {
+    let sessionOutput = 0
+    for (const message of session.messages) {
+      const usage = message.role === 'assistant' ? message.usage : undefined
+      if (!usage) {
+        continue
+      }
+      replyCount += 1
+      totals.inputTokens += usage.input_tokens
+      totals.outputTokens += usage.output_tokens
+      totals.cacheReadTokens += usage.cache_read_input_tokens
+      totals.cacheCreationTokens += usage.cache_creation_input_tokens
+      sessionOutput += usage.output_tokens
+      const day = dayKeyOf(message.createdAt)
+      const item = days.get(day) ?? { inputTokens: 0, outputTokens: 0 }
+      item.inputTokens += usage.input_tokens
+      item.outputTokens += usage.output_tokens
+      days.set(day, item)
+    }
+    perSession.push({ id: session.id, title: session.title, outputTokens: sessionOutput })
+  }
+  return {
+    sessionCount: sessions.length,
+    replyCount,
+    ...totals,
+    byDay: [...days.entries()]
+      .sort(([a], [b]) => (a < b ? 1 : -1))
+      .slice(0, 30)
+      .map(([day, item]) => ({ day, ...item })),
+    topSessions: perSession
+      .filter((item) => item.outputTokens > 0)
+      .sort((a, b) => b.outputTokens - a.outputTokens)
+      .slice(0, 5),
+  }
+}
+
 export const saveSession = async (session: Session, files: StoredFile[] = []): Promise<void> => {
   const summary = storedSummary(session)
   const tx = (await getDB()).transaction(['sessions', 'sessionSummaries', 'files'], 'readwrite')

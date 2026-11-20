@@ -440,3 +440,39 @@
     max-width: 100%;
   }
 }
+
+/* 用量统计（设置面板懒加载区块） */
+.usageStats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.usageTotals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.usageList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.usageList li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.usageList li span:last-child {
+  color: var(--dsw-alias-label-tertiary);
+  white-space: nowrap;
+}
