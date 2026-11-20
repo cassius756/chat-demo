@@ -41,7 +41,11 @@ const answer: AssistantMessage = {
       content: {
         type: 'web_fetch_result',
         url: 'https://example.com',
-        content: { type: 'document', source: { type: 'text', media_type: 'text/plain', data: '' }, title: '示例页' },
+        content: {
+          type: 'document',
+          source: { type: 'text', media_type: 'text/plain', data: '' },
+          title: '示例页',
+        },
         published_at: null,
       },
       signature: 'sig-read-link',
@@ -59,7 +63,9 @@ const session: Session = {
 }
 
 describe('导出 → 导入往返', () => {
-  const exported = toSessionFile(session, ({ isImage }) => (isImage ? 'chat_sessions/s1_files/img-1_图.png' : null))
+  const exported = toSessionFile(session, ({ isImage }) =>
+    isImage ? 'chat_sessions/s1_files/img-1_图.png' : null
+  )
   const imported = toLocalSession(exported)
 
   it('往返后当前路径保持 一问一答', () => {

@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type {
-  ContentBlockDelta,
-  MessageStreamEvent,
-  OutputBlockStart,
-} from '../api/types.js'
+import type { ContentBlockDelta, MessageStreamEvent, OutputBlockStart } from '../api/types.js'
 import type { AssistantMessage, FileAttachment, UserMessage } from './types.js'
 import {
   applyEvent,
@@ -103,10 +99,11 @@ const blockStart = (index: number, content_block: OutputBlockStart): MessageStre
   content_block,
 })
 
-const blockDelta = (
-  index: number,
-  delta: ContentBlockDelta
-): MessageStreamEvent => ({ type: 'content_block_delta', index, delta })
+const blockDelta = (index: number, delta: ContentBlockDelta): MessageStreamEvent => ({
+  type: 'content_block_delta',
+  index,
+  delta,
+})
 
 // ---------- applyEvent ----------
 
@@ -128,7 +125,13 @@ describe('applyEvent', () => {
       { type: 'content_block_stop', index: 0 },
     ])
     expect(result.blocks).toEqual([
-      { type: 'thinking', thinking: '先想一步', signature: 'sig-1', startedAt: 1000, endedAt: 1000 },
+      {
+        type: 'thinking',
+        thinking: '先想一步',
+        signature: 'sig-1',
+        startedAt: 1000,
+        endedAt: 1000,
+      },
     ])
   })
 
@@ -195,7 +198,9 @@ describe('applyEvent', () => {
 
 describe('settleReply', () => {
   it('未结束的思考块以当前时间收尾', () => {
-    const streaming = applyEvents([blockStart(0, { type: 'thinking', thinking: '', signature: '' })])
+    const streaming = applyEvents([
+      blockStart(0, { type: 'thinking', thinking: '', signature: '' }),
+    ])
     const done = settleReply(streaming, 'done', 5000)
     const block = done.blocks[0]
     expect(block).toMatchObject({ type: 'thinking', endedAt: 5000 })
@@ -265,10 +270,7 @@ describe('canContinueReply', () => {
   it('含服务端工具块或模板正文的回复不可续写', () => {
     const withTool = applyEvents([blockStart(0, readLinkTool('srvtoolu_rl_3_ef'))])
     expect(canContinueReply(settleReply(withTool, 'stopped', 1))).toBe(false)
-    const withTemplate = applyEvents(
-      [blockStart(0, { type: 'text', text: '提示' })],
-      reply()
-    )
+    const withTemplate = applyEvents([blockStart(0, { type: 'text', text: '提示' })], reply())
     const templateReply = {
       ...withTemplate,
       blocks: withTemplate.blocks.map((block) =>

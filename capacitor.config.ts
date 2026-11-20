@@ -1,4 +1,4 @@
-import type { CapacitorConfig } from '@capacitor/cli';
+import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
   appId: 'com.chatdemo.app',
@@ -12,6 +12,6 @@ const config: CapacitorConfig = {
     // WebView 虚拟域使用 https，保住安全上下文；语音录制依赖的 getUserMedia 也要求安全上下文
     androidScheme: 'https',
   },
-};
+}
 
-export default config;
+export default config

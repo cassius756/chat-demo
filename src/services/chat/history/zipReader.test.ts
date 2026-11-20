@@ -8,7 +8,10 @@ const zipFile = (entries: Zippable, options?: { level?: 0 | 6 }) =>
 const collect = async (file: File) => {
   const out: { path: string; bytes: Uint8Array }[] = []
   for await (const entry of readArchive(file)) {
-    out.push({ path: entry.path, bytes: new Uint8Array(await (await readEntry(entry)).arrayBuffer()) })
+    out.push({
+      path: entry.path,
+      bytes: new Uint8Array(await (await readEntry(entry)).arrayBuffer()),
+    })
   }
   return out
 }
