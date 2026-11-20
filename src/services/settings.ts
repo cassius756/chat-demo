@@ -7,7 +7,7 @@ export type Locale = 'zh-CN' | 'en-US'
 /** 主题偏好；默认跟随系统 */
 export type ThemePreference = 'light' | 'dark' | 'system'
 
-/** 本机设置，存 localStorage：API Key、API 服务地址、语言、主题、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态 */
+/** 本机设置，存 localStorage：API Key、API 服务地址、语言、明暗主题、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态、字号/密度/动效 */
 type Settings = {
   apiKey: string | null
   /** 自定义 API 服务地址；空串表示使用构建期默认地址（https://api.deepseek.com） */
@@ -19,18 +19,12 @@ type Settings = {
   thinking: boolean
   search: boolean
   siderCollapsed: boolean
-  /** 强调色：default 官方蓝 | auto 跟随系统（Android 12+ 动态取色）| #rrggbb 自定义 */
-  accent: string
   /** 界面字号档位（缩放根字号） */
   fontSize: 's' | 'm' | 'l' | 'xl'
   /** 控件密度 */
   density: 'comfortable' | 'compact'
   /** 动效：auto 跟随系统减弱动效偏好，on/off 显式开关 */
   motion: 'auto' | 'on' | 'off'
-  /** 聊天背景：theme 跟随主题包 | custom 用户自传壁纸 | #rrggbb 纯色 */
-  chatBackground: string
-  /** 生效的主题包 id；default 为内置主题 */
-  activeThemeId: string
 }
 
 const KEYS = {
@@ -43,12 +37,9 @@ const KEYS = {
   thinking: 'chat-demo:thinking',
   search: 'chat-demo:search',
   siderCollapsed: 'chat-demo:sider-collapsed',
-  accent: 'chat-demo:accent',
   fontSize: 'chat-demo:font-size',
   density: 'chat-demo:density',
   motion: 'chat-demo:motion',
-  chatBackground: 'chat-demo:chat-background',
-  activeThemeId: 'chat-demo:active-theme',
 } as const
 
 const read = (key: string) => {
@@ -97,12 +88,6 @@ const initialLocation = (): UserLocation | null => {
   } catch {
     return null
   }
-}
-
-/** 校验 #rrggbb 颜色值；非法返回空串 */
-export const normalizeAccent = (value: string): string => {
-  const trimmed = value.trim().toLowerCase()
-  return /^#[0-9a-f]{6}$/.test(trimmed) ? trimmed : ''
 }
 
 /** 兼容旧布尔存储：'false' → off，其余 → auto（跟随系统） */
@@ -154,12 +139,9 @@ export const useSettings = create<Settings>(() => ({
   thinking: read(KEYS.thinking) === 'true',
   search: read(KEYS.search) === 'true',
   siderCollapsed: read(KEYS.siderCollapsed) === 'true',
-  accent: normalizeAccent(read(KEYS.accent) ?? ''),
   fontSize: initialEnum(['s', 'm', 'l', 'xl'], 'm', read(KEYS.fontSize)),
   density: initialEnum(['comfortable', 'compact'], 'comfortable', read(KEYS.density)),
   motion: initialMotion(read(KEYS.motion)),
-  chatBackground: normalizeAccent(read(KEYS.chatBackground) ?? '') || 'theme',
-  activeThemeId: read(KEYS.activeThemeId) ?? 'default',
 }))
 
 export const setLocale = (locale: Locale) => {
@@ -209,12 +191,6 @@ export const setSiderCollapsed = (siderCollapsed: boolean) => {
   useSettings.setState({ siderCollapsed })
 }
 
-export const setAccent = (accent: string) => {
-  const normalized = accent === 'auto' ? 'auto' : normalizeAccent(accent)
-  write(KEYS.accent, normalized || null)
-  useSettings.setState({ accent: normalized })
-}
-
 export const setFontSize = (fontSize: Settings['fontSize']) => {
   write(KEYS.fontSize, fontSize)
   useSettings.setState({ fontSize })
@@ -228,18 +204,4 @@ export const setDensity = (density: Settings['density']) => {
 export const setMotion = (motion: Settings['motion']) => {
   write(KEYS.motion, motion)
   useSettings.setState({ motion })
-}
-
-export const setChatBackground = (chatBackground: string) => {
-  const normalized =
-    chatBackground === 'theme' || chatBackground === 'custom'
-      ? chatBackground
-      : normalizeAccent(chatBackground)
-  write(KEYS.chatBackground, normalized.match(/^#/) ? normalized : null)
-  useSettings.setState({ chatBackground: normalized || 'theme' })
-}
-
-export const setActiveThemeId = (activeThemeId: string) => {
-  write(KEYS.activeThemeId, activeThemeId !== 'default' ? activeThemeId : null)
-  useSettings.setState({ activeThemeId })
 }
