@@ -1,4 +1,4 @@
-import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
+import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction, type StoreNames } from 'idb'
 import { toSessionSummary, type Session, type SessionSummary } from './types.js'
 
 /** IndexedDB 存储结构版本；新增或调整存储、索引时递增。 */
@@ -66,10 +66,42 @@ const requestPersistentStorage = () => {
 }
 
 // 每个操作拿到连接后立即创建事务；IndexedDB 按创建顺序执行范围重叠的事务，读取总能看到之前发起的写入。
+/**
+ * 数据迁移注册表：键 N 表示「版本 N 升到 N+1」的数据迁移，在 upgrade 事务内按版本顺序执行。
+ * 调整已存储的数据结构时：DB_VERSION 递增一位，并把迁移函数登记到对应旧版本键上；
+ * 存储与索引的创建仍走下方幂等初始化，不写迁移。当前没有数据迁移（历史版本只加过存储）。
+ */
+const MIGRATIONS: Record<
+  number,
+  (db: IDBPDatabase<ChatDB>, tx: IDBPTransaction<ChatDB, StoreNames<ChatDB>[], 'versionchange'>) => void
+> =
+  {}
+
+/**
+ * 需要依次执行的迁移版本（oldVersion 升到 newVersion）；只返回登记过的迁移，允许跳版本安装。
+ * oldVersion 为 0 表示全新安装，直接按当前结构创建，不执行数据迁移。
+ */
+export const pendingMigrations = (
+  oldVersion: number,
+  newVersion: number,
+  migrations: Readonly<Record<number, unknown>> = MIGRATIONS
+): number[] => {
+  if (oldVersion <= 0) {
+    return []
+  }
+  const versions: number[] = []
+  for (let version = oldVersion; version < newVersion; version += 1) {
+    if (Object.hasOwn(migrations, version)) {
+      versions.push(version)
+    }
+  }
+  return versions
+}
+
 const getDB = () => {
   requestPersistentStorage()
   return (dbPromise ??= openDB<ChatDB>('chat-demo', DB_VERSION, {
-    upgrade(db, _oldVersion, _newVersion, tx) {
+    upgrade(db, oldVersion, newVersion, tx) {
       // 初始化当前格式需要的存储与索引，不迁移旧消息。
       for (const name of ['sessions', 'files', 'sessionsStaging', 'filesStaging'] as const) {
         if (!db.objectStoreNames.contains(name)) {
@@ -81,6 +113,10 @@ const getDB = () => {
         : db.createObjectStore('sessionSummaries', { keyPath: 'id' })
       if (!summaries.indexNames.contains('fileIds')) {
         summaries.createIndex('fileIds', 'fileIds', { multiEntry: true })
+      }
+      // 数据迁移按版本顺序在同一个 upgrade 事务内执行
+      for (const version of pendingMigrations(oldVersion ?? 0, newVersion ?? 0)) {
+        MIGRATIONS[version](db, tx)
       }
     },
   }).catch((error: unknown) => {
