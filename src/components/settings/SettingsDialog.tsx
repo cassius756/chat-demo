@@ -34,7 +34,6 @@ import { Select } from '../base/Select.js'
 import { showToast } from '../base/toastState.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { ApiOriginField } from './ApiOriginField.js'
-import { SystemPromptSetting } from './SystemPromptSetting.js'
 import { UsageStatsSetting } from './UsageStatsSetting.js'
 import { closeSettings, useSettingsDialog, type SettingsSection } from './settingsDialogState.js'
 import styles from './Settings.module.css'
@@ -100,7 +99,6 @@ const SettingsContent = () => {
           {section === 'general' ? (
             <>
               <ThemeSetting />
-              <SystemPromptSetting />
               <LocaleSetting />
               <TtsVoiceSetting />
               <LocationSetting />

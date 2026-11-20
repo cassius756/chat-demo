@@ -476,36 +476,3 @@
   color: var(--dsw-alias-label-tertiary);
   white-space: nowrap;
 }
-
-/* 全局系统提示词编辑（多行） */
-.systemPromptInput {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-
-  textarea {
-    box-sizing: border-box;
-    width: 100%;
-    min-height: 96px;
-    padding: 10px 14px;
-    border-radius: 12px;
-    border: 1px solid var(--dsw-alias-border-l2);
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    line-height: 22px;
-    resize: vertical;
-    transition: border-color var(--ds-transition-duration) var(--ds-ease-in-out);
-
-    &:focus {
-      outline: none;
-      border-color: var(--dsw-alias-brand-primary);
-    }
-  }
-}
-
-.systemPromptActions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-}

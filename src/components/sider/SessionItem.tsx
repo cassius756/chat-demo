@@ -157,7 +157,7 @@ const SessionPromptDialog = ({
         <div className={styles.promptDialogHint}>{t('sessionPromptDescription')}</div>
         <textarea
           className={styles.promptDialogInput}
-          placeholder={t('systemPromptPlaceholder')}
+          placeholder={t('sessionPromptPlaceholder')}
           spellCheck={false}
           autoFocus
           disabled={!loaded}

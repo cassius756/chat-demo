@@ -130,16 +130,9 @@ export const en = {
   usageStatsCacheWrite: 'Cache write {count}',
   usageStatsByDay: 'By day (last 30 days)',
   usageStatsTopSessions: 'Most active sessions (by output)',
-  systemPromptLabel: 'System prompt',
-  systemPromptEdit: 'Edit',
-  systemPromptReset: 'Reset',
-  systemPromptDefault: 'Official default identity',
-  systemPromptPlaceholder:
-    'Customize the assistant identity, style and rules; empty = official default',
-  systemPromptDescription:
-    'Applies to all chats; individual sessions can override it via the sidebar menu. Custom text replaces the default entirely — include identity wording yourself if needed.',
   sessionItemMenuPromptOption: 'System prompt',
   sessionPromptTitle: 'Session system prompt',
+  sessionPromptPlaceholder: 'Empty = official default identity',
   sessionPromptDescription: 'Applies to this session only; empty follows the global setting.',
   sessionPromptFollowGlobal: 'Follow global',
   historyImport: 'Import chat history',

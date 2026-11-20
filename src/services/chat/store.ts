@@ -1029,11 +1029,8 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           useSettings.getState().apiKey ?? '',
           {
             model: initial.model ?? MODEL,
-            // 生效优先级：会话级提示词 > 全局设置 > 官方默认身份
-            system: resolveSystemPrompt(
-              getSession(sessionId)?.systemPrompt,
-              useSettings.getState().systemPrompt
-            ),
+            // 系统提示词是会话属性：会话级设置 > 官方默认，仅在会话菜单中修改
+            system: resolveSystemPrompt(getSession(sessionId)?.systemPrompt),
             messages,
             thinking: { type: initial.thinking ? 'enabled' : 'disabled' },
             safety_check: SAFETY_CHECK,
