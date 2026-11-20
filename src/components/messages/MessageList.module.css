@@ -4,6 +4,11 @@
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  /* 外观引擎注入：纯色或主题包壁纸（T2/T3） */
+  background-color: var(--app-chat-bg, transparent);
+  background-image: var(--app-chat-bg-image, none);
+  background-repeat: var(--app-chat-bg-repeat, no-repeat);
+  background-size: var(--app-chat-bg-size, cover);
   scrollbar-gutter: stable both-edges;
   scrollbar-color: var(--scroll-color) transparent;
 }

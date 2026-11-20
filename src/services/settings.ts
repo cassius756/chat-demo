@@ -19,6 +19,18 @@ type Settings = {
   thinking: boolean
   search: boolean
   siderCollapsed: boolean
+  /** 强调色：default 官方蓝 | auto 跟随系统（Android 12+ 动态取色）| #rrggbb 自定义 */
+  accent: string
+  /** 界面字号档位（缩放根字号） */
+  fontSize: 's' | 'm' | 'l' | 'xl'
+  /** 控件密度 */
+  density: 'comfortable' | 'compact'
+  /** 动效开关 */
+  motion: boolean
+  /** 聊天背景：theme 跟随主题包 | #rrggbb 纯色 */
+  chatBackground: string
+  /** 生效的主题包 id；default 为内置主题 */
+  activeThemeId: string
 }
 
 const KEYS = {
@@ -31,6 +43,12 @@ const KEYS = {
   thinking: 'chat-demo:thinking',
   search: 'chat-demo:search',
   siderCollapsed: 'chat-demo:sider-collapsed',
+  accent: 'chat-demo:accent',
+  fontSize: 'chat-demo:font-size',
+  density: 'chat-demo:density',
+  motion: 'chat-demo:motion',
+  chatBackground: 'chat-demo:chat-background',
+  activeThemeId: 'chat-demo:active-theme',
 } as const
 
 const read = (key: string) => {
@@ -81,6 +99,18 @@ const initialLocation = (): UserLocation | null => {
   }
 }
 
+/** 校验 #rrggbb 颜色值；非法返回空串 */
+export const normalizeAccent = (value: string): string => {
+  const trimmed = value.trim().toLowerCase()
+  return /^#[0-9a-f]{6}$/.test(trimmed) ? trimmed : ''
+}
+
+const initialEnum = <T extends string>(
+  values: readonly T[],
+  fallback: T,
+  saved: string | null
+): T => ((values as readonly string[]).includes(saved ?? '') ? (saved as T) : fallback)
+
 /** 未保存过时跟随系统 */
 const initialThemePreference = (): ThemePreference => {
   const saved = read(KEYS.themePreference)
@@ -120,6 +150,12 @@ export const useSettings = create<Settings>(() => ({
   thinking: read(KEYS.thinking) === 'true',
   search: read(KEYS.search) === 'true',
   siderCollapsed: read(KEYS.siderCollapsed) === 'true',
+  accent: normalizeAccent(read(KEYS.accent) ?? ''),
+  fontSize: initialEnum(['s', 'm', 'l', 'xl'], 'm', read(KEYS.fontSize)),
+  density: initialEnum(['comfortable', 'compact'], 'comfortable', read(KEYS.density)),
+  motion: read(KEYS.motion) !== 'false',
+  chatBackground: normalizeAccent(read(KEYS.chatBackground) ?? '') || 'theme',
+  activeThemeId: read(KEYS.activeThemeId) ?? 'default',
 }))
 
 export const setLocale = (locale: Locale) => {
@@ -167,4 +203,36 @@ export const setSearch = (search: boolean) => {
 export const setSiderCollapsed = (siderCollapsed: boolean) => {
   write(KEYS.siderCollapsed, String(siderCollapsed))
   useSettings.setState({ siderCollapsed })
+}
+
+export const setAccent = (accent: string) => {
+  const normalized = accent === 'auto' ? 'auto' : normalizeAccent(accent)
+  write(KEYS.accent, normalized || null)
+  useSettings.setState({ accent: normalized })
+}
+
+export const setFontSize = (fontSize: Settings['fontSize']) => {
+  write(KEYS.fontSize, fontSize)
+  useSettings.setState({ fontSize })
+}
+
+export const setDensity = (density: Settings['density']) => {
+  write(KEYS.density, density)
+  useSettings.setState({ density })
+}
+
+export const setMotion = (motion: boolean) => {
+  write(KEYS.motion, String(motion))
+  useSettings.setState({ motion })
+}
+
+export const setChatBackground = (chatBackground: string) => {
+  const normalized = chatBackground === 'theme' ? 'theme' : normalizeAccent(chatBackground)
+  write(KEYS.chatBackground, normalized && normalized !== 'theme' ? normalized : null)
+  useSettings.setState({ chatBackground: normalized || 'theme' })
+}
+
+export const setActiveThemeId = (activeThemeId: string) => {
+  write(KEYS.activeThemeId, activeThemeId !== 'default' ? activeThemeId : null)
+  useSettings.setState({ activeThemeId })
 }

@@ -33,6 +33,7 @@ import { Modal } from '../base/Modal.js'
 import { Select } from '../base/Select.js'
 import { showToast } from '../base/toastState.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
+import { AppearanceSettings } from './AppearanceSettings.js'
 import { ApiOriginField } from './ApiOriginField.js'
 import { UsageStatsSetting } from './UsageStatsSetting.js'
 import { closeSettings, useSettingsDialog, type SettingsSection } from './settingsDialogState.js'
@@ -99,6 +100,7 @@ const SettingsContent = () => {
           {section === 'general' ? (
             <>
               <ThemeSetting />
+              <AppearanceSettings />
               <LocaleSetting />
               <TtsVoiceSetting />
               <LocationSetting />
