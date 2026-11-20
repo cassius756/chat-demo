@@ -131,11 +131,7 @@ export const zh = {
   systemPromptDefault: '官方默认身份',
   systemPromptPlaceholder: '自定义助手的身份、风格与规则；留空使用官方默认',
   systemPromptDescription:
-    '所有对话生效；会话可通过侧栏菜单单独设置。自定义内容为整体替换，需要身份说明请自行写入。',
-  sessionItemMenuPromptOption: '系统提示词',
-  sessionPromptTitle: '会话系统提示词',
-  sessionPromptDescription: '仅本会话生效；留空跟随全局设置。',
-  sessionPromptFollowGlobal: '跟随全局',
+    '所有对话生效，仅在设置中修改。自定义内容为整体替换，需要身份说明请自行写入。',
   historyImport: '导入历史对话',
   historyImportConfirm: '确认导入',
   historyImportConfirmTitle: '确认导入历史对话？',
