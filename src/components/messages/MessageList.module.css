@@ -126,8 +126,11 @@
     height: 20px;
   }
 
+  transition: transform 320ms var(--ds-ease-spring);
+
   &:active {
     transform: scale(0.92);
+    transition: transform 100ms var(--ds-ease-standard);
   }
 }
 

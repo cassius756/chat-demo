@@ -199,13 +199,21 @@
   bottom: 0;
   left: 0;
   z-index: 800;
-  animation: drawer-in var(--ds-duration-modal) var(--ds-ease-sheet);
+  /* 常驻挂载：关闭时移出屏幕，开合走 transform 过渡；拖拽时由内联样式接管 */
+  transform: translateX(-100%);
+  transition: transform var(--ds-duration-modal) var(--ds-ease-sheet);
+  /* 横向手势归拖拽、纵向滚动归列表 */
+  touch-action: pan-y;
   /* Telegram 式抽屉投影：开启后右缘压出软阴影 */
   box-shadow: 16px 0 40px rgba(0, 0, 0, 0.25);
 }
 
-.drawerOut {
-  animation: drawer-out 220ms var(--ds-ease-standard) forwards;
+.drawerOpen {
+  transform: translateX(0);
+}
+
+.noTransition {
+  transition: none !important;
 }
 
 .drawerMask {
@@ -214,39 +222,18 @@
   z-index: 799;
   background-color: rgba(0, 0, 0, 0.36);
   backdrop-filter: blur(2px);
-  animation: mask-in var(--ds-duration-entering) ease-out;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ds-duration-modal) var(--ds-ease-sheet);
 
   [data-ds-dark-theme] & {
     background-color: rgba(0, 0, 0, 0.5);
   }
 }
 
-.drawerMaskOut {
-  animation: mask-out 220ms ease-out forwards;
-}
-
-@keyframes drawer-in {
-  from {
-    transform: translateX(-100%);
-  }
-}
-
-@keyframes drawer-out {
-  to {
-    transform: translateX(-100%);
-  }
-}
-
-@keyframes mask-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes mask-out {
-  to {
-    opacity: 0;
-  }
+.drawerMaskOpen {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .mobile {

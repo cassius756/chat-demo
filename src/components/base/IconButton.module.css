@@ -11,13 +11,14 @@
   font-size: var(--ds-font-size-l);
   transition:
     background-color var(--ds-transition-duration) var(--ds-ease-in-out),
-    transform 100ms var(--ds-ease-standard);
+    transform 320ms var(--ds-ease-spring);
   outline: none;
 
-  /* Telegram 式按压反馈：图标按钮缩小更明显 */
+  /* Telegram 式按压反馈：快速按下，弹簧回弹 */
   &:active:not(:disabled) {
     background-color: var(--dsw-alias-interactive-bg-hover);
     transform: scale(0.92);
+    transition: transform 100ms var(--ds-ease-standard);
   }
 
   @media (hover: hover) {
