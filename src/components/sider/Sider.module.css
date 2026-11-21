@@ -204,16 +204,35 @@
   transition: transform var(--ds-duration-modal) var(--ds-ease-sheet);
   /* 横向手势归拖拽、纵向滚动归列表 */
   touch-action: pan-y;
-  /* Telegram 式抽屉投影：开启后右缘压出软阴影 */
+}
+
+/* Telegram 式抽屉投影：开启后右缘压出软阴影。画在伪元素上由 opacity 驱动——
+   常驻挂载下阴影直接写在 .drawer 上会在关闭态渗到主内容左缘（约 56px 暗条）。
+   拖拽时 TSX 以 --drawer-shadow 内联变量接管（与位移同步），松手回落到类规则 */
+.drawer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   box-shadow: 16px 0 40px rgba(0, 0, 0, 0.25);
+  opacity: var(--drawer-shadow, 0);
+  transition: opacity var(--ds-duration-modal) var(--ds-ease-sheet);
 }
 
 .drawerOpen {
   transform: translateX(0);
 }
 
+.drawerOpen::after {
+  opacity: var(--drawer-shadow, 1);
+}
+
 .noTransition {
   transition: none !important;
+
+  &::after {
+    transition: none;
+  }
 }
 
 .drawerMask {

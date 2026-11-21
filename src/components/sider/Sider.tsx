@@ -197,6 +197,7 @@ export const MobileSider = () => {
   const releaseInlineStyles = () => {
     if (drawerRef.current) {
       drawerRef.current.style.transform = ''
+      drawerRef.current.style.removeProperty('--drawer-shadow')
     }
     if (maskRef.current) {
       maskRef.current.style.opacity = ''
@@ -241,9 +242,11 @@ export const MobileSider = () => {
       }
       velocity = trackVelocity(session, move.clientX)
       const clamped = Math.min(0, Math.max(-session.width, dx))
+      const progress = Math.max(0, 1 + clamped / session.width)
       drawer.style.transform = `translateX(${clamped}px)`
+      drawer.style.setProperty('--drawer-shadow', String(progress))
       if (maskRef.current) {
-        maskRef.current.style.opacity = String(1 + clamped / session.width)
+        maskRef.current.style.opacity = String(progress)
       }
     }
     const onUp = () => {
@@ -312,9 +315,11 @@ export const MobileSider = () => {
         }
         velocity = trackVelocity(session, move.clientX)
         const clamped = Math.min(session.width, Math.max(0, move.clientX - session.startX))
+        const progress = clamped / session.width
         drawer.style.transform = `translateX(${clamped - session.width}px)`
+        drawer.style.setProperty('--drawer-shadow', String(progress))
         if (maskRef.current) {
-          maskRef.current.style.opacity = String(clamped / session.width)
+          maskRef.current.style.opacity = String(progress)
         }
       }
       const onUp = () => {
