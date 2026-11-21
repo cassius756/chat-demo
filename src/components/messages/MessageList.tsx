@@ -94,11 +94,8 @@ export const MessageList = ({
   const stickyRef = useRef(true)
   const scrollTopRef = useRef(0)
   const restoreScrollRef = useRef<{ messageId: string; top: number } | null>(null)
-  // FAB 与浮动日期的 UI 状态（跟随状态本体在 stickyRef）
+  // FAB 的 UI 状态（跟随状态本体在 stickyRef）
   const [pinned, setPinned] = useState(true)
-  const [datePill, setDatePill] = useState<string | null>(null)
-  const pillRafRef = useRef(0)
-  const pillHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const messages = getVisibleMessages(session)
   const [previousVersions, setPreviousVersions] = useState(() =>
     buildMessageVersions(session, new Map())
@@ -118,58 +115,6 @@ export const MessageList = ({
       scrollTopRef.current = el.scrollTop
     }
   }, [])
-
-  /** Telegram 式浮动日期：滚动中找出视口顶部的消息日期，停止后淡出 */
-  const updateDatePill = useCallback(() => {
-    if (pillRafRef.current) {
-      return
-    }
-    pillRafRef.current = requestAnimationFrame(() => {
-      pillRafRef.current = 0
-      if (stickyRef.current) {
-        setDatePill(null)
-        return
-      }
-      const scroll = scrollRef.current
-      const column = contentRef.current
-      if (!scroll || !column) {
-        return
-      }
-      const base = scroll.getBoundingClientRect().top
-      for (const child of Array.from(column.children)) {
-        if (!(child instanceof HTMLElement) || !child.dataset.time) {
-          continue
-        }
-        if (child.getBoundingClientRect().bottom > base + 28) {
-          setDatePill(
-            dateLabel(
-              Number(child.dataset.time),
-              locale,
-              () => t('dateToday'),
-              () => t('dateYesterday')
-            )
-          )
-          if (pillHideTimerRef.current) {
-            clearTimeout(pillHideTimerRef.current)
-          }
-          pillHideTimerRef.current = setTimeout(() => setDatePill(null), 900)
-          return
-        }
-      }
-    })
-  }, [locale, t])
-
-  useEffect(
-    () => () => {
-      if (pillRafRef.current) {
-        cancelAnimationFrame(pillRafRef.current)
-      }
-      if (pillHideTimerRef.current) {
-        clearTimeout(pillHideTimerRef.current)
-      }
-    },
-    []
-  )
 
   // 内容、键盘和输入框高度变化时，继续遵循当前跟随状态。
   useLayoutEffect(() => {
@@ -227,7 +172,6 @@ export const MessageList = ({
     const el = scrollRef.current
     stickyRef.current = true
     setPinned(true)
-    setDatePill(null)
     if (el) {
       el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
       scrollTopRef.current = el.scrollHeight
@@ -260,11 +204,10 @@ export const MessageList = ({
       setPinned((value) => (value === stickyRef.current ? value : stickyRef.current))
       // Telegram 式顶栏：滚向历史时收起，滚回底部方向或近底时露出
       setHeaderHidden(scrollingToHistory && !nearBottom)
-      updateDatePill()
     }
     el.addEventListener('scroll', onScroll, { passive: true })
     return () => el.removeEventListener('scroll', onScroll)
-  }, [isMobile, scrollToBottom, updateDatePill])
+  }, [isMobile, scrollToBottom])
 
   const lastIndex = messages.length - 1
   const uploadRetryId = getUploadRetryId(messages, streaming)
@@ -273,9 +216,6 @@ export const MessageList = ({
     <ScrollToBottomContext.Provider value={scrollToBottom}>
       <div ref={isMobile ? undefined : scrollRef} className={styles.container}>
         <div ref={isMobile ? scrollRef : undefined} className={styles.scroll}>
-          <div className={styles.pillTrack}>
-            {datePill ? <div className={styles.datePill}>{datePill}</div> : null}
-          </div>
           <div ref={contentRef} className={styles.column}>
             {messages.map((message, index) => {
               const day = dayStart(message.createdAt)

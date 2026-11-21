@@ -56,39 +56,6 @@
   }
 }
 
-/* Telegram 式浮动日期：滚动时吸顶显示当前浏览位置的日期，停止后淡出 */
-.pillTrack {
-  position: sticky;
-  top: 10px;
-  z-index: 30;
-  height: 0;
-  display: flex;
-  /* Telegram 式：滚动浏览时日期胶囊吸顶居中 */
-  justify-content: center;
-  width: calc(var(--message-list-max-width) - 2 * var(--message-list-padding-horizontal));
-  max-width: calc(100% - 40px);
-  margin: 0 auto;
-  pointer-events: none;
-}
-
-.datePill {
-  border-radius: var(--ds-radius-pill);
-  padding: 4px 12px;
-  font-size: var(--ds-font-size-xs);
-  line-height: 1.125rem;
-  color: var(--dsw-alias-label-secondary);
-  background-color: var(--dsw-alias-bg-layer-2);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-  animation: pill-in 140ms var(--ds-ease-decelerate);
-}
-
-@keyframes pill-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-}
-
 /* Telegram 式回底按钮：离开底部时悬浮在输入区上方 */
 .fabTrack {
   position: sticky;
