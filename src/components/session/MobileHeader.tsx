@@ -7,7 +7,7 @@ import { openMobileSider } from '../sider/mobileSiderState.js'
 import { useHeaderReveal } from '../messages/scrollRevealState.js'
 import styles from './MobileHeader.module.css'
 
-/** 移动端顶栏：左侧菜单打开侧边栏；会话页再显示标题、会话设置与开启新对话 */
+/** 移动端顶栏：左侧菜单打开侧边栏；有回调即显示会话设置齿轮。会话页再显示标题与开启新对话 */
 export const MobileHeader = ({
   title,
   onOpenSettings,
@@ -27,24 +27,29 @@ export const MobileHeader = ({
         aria-label={t('expandSiderbarButton')}
         onClick={openMobileSider}
       />
+      {/* 新对话主页：无标题，占位把齿轮推到右侧 */}
+      {title === undefined ? (
+        <div className={styles.title} />
+      ) : (
+        <div className={styles.title}>{title}</div>
+      )}
+      {onOpenSettings ? (
+        <IconButton
+          size="xl"
+          tone="primary"
+          icon={<IconSettingsOutline16 />}
+          aria-label={t('sessionSettingsTitle')}
+          onClick={onOpenSettings}
+        />
+      ) : null}
       {title === undefined ? null : (
-        <>
-          <div className={styles.title}>{title}</div>
-          <IconButton
-            size="xl"
-            tone="primary"
-            icon={<IconSettingsOutline16 />}
-            aria-label={t('sessionSettingsTitle')}
-            onClick={onOpenSettings}
-          />
-          <IconButton
-            size="xl"
-            tone="primary"
-            icon={<IconNewChatOutline20 />}
-            aria-label={t('newChat')}
-            onClick={newChat}
-          />
-        </>
+        <IconButton
+          size="xl"
+          tone="primary"
+          icon={<IconNewChatOutline20 />}
+          aria-label={t('newChat')}
+          onClick={newChat}
+        />
       )}
     </div>
   )

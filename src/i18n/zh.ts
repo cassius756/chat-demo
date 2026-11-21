@@ -129,6 +129,7 @@ export const zh = {
   dateToday: '今天',
   dateYesterday: '昨天',
   sessionSettingsTitle: '会话设置',
+  sessionSettingsDraftHint: '以下设置将应用到发送第一条消息后创建的新对话。',
   sessionSettingsInfo: '会话信息',
   sessionSettingsCreatedAt: '创建时间',
   sessionSettingsUpdatedAt: '最近活动',

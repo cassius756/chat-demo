@@ -52,9 +52,7 @@ if (mode === 'set') {
 }
 
 if (exprFile) {
-  const expression = exprFile.startsWith('@')
-    ? readFileSync(exprFile.slice(1), 'utf8')
-    : exprFile
+  const expression = exprFile.startsWith('@') ? readFileSync(exprFile.slice(1), 'utf8') : exprFile
   const result = await send('Runtime.evaluate', {
     expression,
     awaitPromise: true,

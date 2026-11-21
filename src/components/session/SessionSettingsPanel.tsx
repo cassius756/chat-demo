@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { useEffect, useId, useMemo, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
+import { setDraftSettings, useDraftSettings } from '../../services/chat/draftSettings.js'
 import { updateSessionSettings } from '../../services/chat/store.js'
 import type { Session } from '../../services/chat/types.js'
 import { IconCloseOutline16 } from '../base/icons.js'
@@ -14,11 +15,11 @@ import styles from './SessionSettingsPanel.module.css'
 const MAX_TOKEN_OPTIONS = [4096, 8192, 16384, 32768]
 
 /** 本会话用量：遍历全部消息（含分支）的 usage 聚合 */
-const useSessionUsage = (session: Session) =>
+const useSessionUsage = (session: Session | undefined) =>
   useMemo(() => {
     const totals = { inputTokens: 0, outputTokens: 0, cacheRead: 0, cacheWrite: 0 }
     let replies = 0
-    for (const message of session.messages) {
+    for (const message of session?.messages ?? []) {
       const usage = message.role === 'assistant' ? message.usage : undefined
       if (!usage) {
         continue
@@ -30,18 +31,20 @@ const useSessionUsage = (session: Session) =>
       totals.cacheWrite += usage.cache_creation_input_tokens
     }
     return { ...totals, replies }
-  }, [session.messages])
+  }, [session?.messages])
 
 /**
- * 会话设置右侧边栏：Telegram 式从右缘滑入（桌面 400px + 遮罩，移动端全屏 + 主内容后退）。
- * 集中承载会话信息、系统提示词、参数覆盖与用量查看；入口仍是标题栏齿轮，按钮不变。
+ * 会话设置右侧边栏：Telegram 式从右缘滑入，与左侧抽屉同形态（移动端 300px + 遮罩 +
+ * 主内容后退，桌面 400px + 遮罩）。有活跃会话时编辑会话属性；主页（无会话）时编辑
+ * 新对话草稿，发送第一条消息创建会话时应用。
  */
-export const SessionSettingsPanel = ({ session }: { session: Session }) => {
+export const SessionSettingsPanel = ({ session }: { session?: Session }) => {
   const t = useTranslate()
   const open = useSessionSettings((state) => state.open)
+  const draft = useDraftSettings((state) => state.draft)
   const titleId = useId()
   const usage = useSessionUsage(session)
-  const [promptValue, setPromptValue] = useState(session.systemPrompt ?? '')
+  const [promptValue, setPromptValue] = useState((session ?? draft).systemPrompt ?? '')
   const formatNumber = (value: number) => value.toLocaleString()
   const formatTime = (ms: number) => new Date(ms).toLocaleString()
 
@@ -50,13 +53,18 @@ export const SessionSettingsPanel = ({ session }: { session: Session }) => {
 
   const paramValue = (value: boolean | undefined) =>
     value === undefined ? 'global' : value ? 'on' : 'off'
+  const applySettings = (patch: {
+    systemPrompt?: string
+    thinking?: boolean
+    search?: boolean
+    maxOutputTokens?: number
+  }) => (session ? updateSessionSettings(session.id, patch) : setDraftSettings(patch))
   const setParam = (key: 'thinking' | 'search', value: string) =>
-    updateSessionSettings(session.id, {
-      [key]: value === 'global' ? undefined : value === 'on',
-    })
+    applySettings({ [key]: value === 'global' ? undefined : value === 'on' })
 
+  const current = session ?? draft
   const maxTokens =
-    session.maxOutputTokens !== undefined ? String(session.maxOutputTokens) : 'unlimited'
+    current.maxOutputTokens !== undefined ? String(current.maxOutputTokens) : 'unlimited'
 
   return (
     <>
@@ -81,23 +89,27 @@ export const SessionSettingsPanel = ({ session }: { session: Session }) => {
           />
         </div>
         <div className={styles.body}>
-          <section>
-            <h3 className={styles.sectionTitle}>{t('sessionSettingsInfo')}</h3>
-            <dl className={styles.infoList}>
-              <div>
-                <dt>{t('sessionSettingsCreatedAt')}</dt>
-                <dd>{formatTime(session.createdAt)}</dd>
-              </div>
-              <div>
-                <dt>{t('sessionSettingsUpdatedAt')}</dt>
-                <dd>{formatTime(session.updatedAt)}</dd>
-              </div>
-              <div>
-                <dt>{t('sessionSettingsMessageCount')}</dt>
-                <dd>{formatNumber(session.messages.length)}</dd>
-              </div>
-            </dl>
-          </section>
+          {session ? (
+            <section>
+              <h3 className={styles.sectionTitle}>{t('sessionSettingsInfo')}</h3>
+              <dl className={styles.infoList}>
+                <div>
+                  <dt>{t('sessionSettingsCreatedAt')}</dt>
+                  <dd>{formatTime(session.createdAt)}</dd>
+                </div>
+                <div>
+                  <dt>{t('sessionSettingsUpdatedAt')}</dt>
+                  <dd>{formatTime(session.updatedAt)}</dd>
+                </div>
+                <div>
+                  <dt>{t('sessionSettingsMessageCount')}</dt>
+                  <dd>{formatNumber(session.messages.length)}</dd>
+                </div>
+              </dl>
+            </section>
+          ) : (
+            <div className={styles.description}>{t('sessionSettingsDraftHint')}</div>
+          )}
 
           <section>
             <h3 className={styles.sectionTitle}>{t('sessionSettingsPrompt')}</h3>
@@ -113,9 +125,9 @@ export const SessionSettingsPanel = ({ session }: { session: Session }) => {
               <Button
                 variant="outlined"
                 size="s"
-                disabled={!session.systemPrompt && !promptValue.trim()}
+                disabled={!current.systemPrompt && !promptValue.trim()}
                 onClick={() => {
-                  updateSessionSettings(session.id, { systemPrompt: undefined })
+                  applySettings({ systemPrompt: undefined })
                   setPromptValue('')
                 }}
               >
@@ -123,8 +135,8 @@ export const SessionSettingsPanel = ({ session }: { session: Session }) => {
               </Button>
               <Button
                 size="s"
-                disabled={(promptValue.trim() || '') === (session.systemPrompt ?? '')}
-                onClick={() => updateSessionSettings(session.id, { systemPrompt: promptValue })}
+                disabled={(promptValue.trim() || '') === (current.systemPrompt ?? '')}
+                onClick={() => applySettings({ systemPrompt: promptValue })}
               >
                 {t('confirm')}
               </Button>
@@ -137,7 +149,7 @@ export const SessionSettingsPanel = ({ session }: { session: Session }) => {
               <span>{t('thinkingSwitch')}</span>
               <Select
                 ariaLabel={t('thinkingSwitch')}
-                value={paramValue(session.thinking)}
+                value={paramValue(current.thinking)}
                 options={[
                   { value: 'global', label: t('sessionSettingsFollowGlobal') },
                   { value: 'on', label: t('sessionSettingsOn') },
@@ -150,7 +162,7 @@ export const SessionSettingsPanel = ({ session }: { session: Session }) => {
               <span>{t('search')}</span>
               <Select
                 ariaLabel={t('search')}
-                value={paramValue(session.search)}
+                value={paramValue(current.search)}
                 options={[
                   { value: 'global', label: t('sessionSettingsFollowGlobal') },
                   { value: 'on', label: t('sessionSettingsOn') },
@@ -172,7 +184,7 @@ export const SessionSettingsPanel = ({ session }: { session: Session }) => {
                   })),
                 ]}
                 onChange={(value) =>
-                  updateSessionSettings(session.id, {
+                  applySettings({
                     maxOutputTokens: value === 'unlimited' ? undefined : Number(value),
                   })
                 }
@@ -180,28 +192,37 @@ export const SessionSettingsPanel = ({ session }: { session: Session }) => {
             </div>
           </section>
 
-          <section>
-            <h3 className={styles.sectionTitle}>{t('sessionSettingsUsage')}</h3>
-            {usage.replies === 0 ? (
-              <div className={styles.description}>{t('usageStatsEmpty')}</div>
-            ) : (
-              <>
-                <div className={styles.usageTotals}>
-                  <span>
-                    {t('usageStatsSessions', { count: '1', messages: formatNumber(usage.replies) })}
-                  </span>
-                </div>
-                <div className={styles.usageTotals}>
-                  <span>{t('usageStatsInput', { count: formatNumber(usage.inputTokens) })}</span>
-                  <span>{t('usageStatsOutput', { count: formatNumber(usage.outputTokens) })}</span>
-                  <span>{t('usageStatsCacheRead', { count: formatNumber(usage.cacheRead) })}</span>
-                  <span>
-                    {t('usageStatsCacheWrite', { count: formatNumber(usage.cacheWrite) })}
-                  </span>
-                </div>
-              </>
-            )}
-          </section>
+          {session ? (
+            <section>
+              <h3 className={styles.sectionTitle}>{t('sessionSettingsUsage')}</h3>
+              {usage.replies === 0 ? (
+                <div className={styles.description}>{t('usageStatsEmpty')}</div>
+              ) : (
+                <>
+                  <div className={styles.usageTotals}>
+                    <span>
+                      {t('usageStatsSessions', {
+                        count: '1',
+                        messages: formatNumber(usage.replies),
+                      })}
+                    </span>
+                  </div>
+                  <div className={styles.usageTotals}>
+                    <span>{t('usageStatsInput', { count: formatNumber(usage.inputTokens) })}</span>
+                    <span>
+                      {t('usageStatsOutput', { count: formatNumber(usage.outputTokens) })}
+                    </span>
+                    <span>
+                      {t('usageStatsCacheRead', { count: formatNumber(usage.cacheRead) })}
+                    </span>
+                    <span>
+                      {t('usageStatsCacheWrite', { count: formatNumber(usage.cacheWrite) })}
+                    </span>
+                  </div>
+                </>
+              )}
+            </section>
+          ) : null}
         </div>
       </div>
     </>

@@ -134,6 +134,7 @@ export const en = {
   dateToday: 'Today',
   dateYesterday: 'Yesterday',
   sessionSettingsTitle: 'Session settings',
+  sessionSettingsDraftHint: 'These settings apply to the new chat created by your first message.',
   sessionSettingsInfo: 'Session info',
   sessionSettingsCreatedAt: 'Created',
   sessionSettingsUpdatedAt: 'Last activity',

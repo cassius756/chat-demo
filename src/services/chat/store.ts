@@ -14,6 +14,7 @@ import {
   getDraft,
   prepareDraftMessage,
 } from './drafts.js'
+import { takeDraftSettings } from './draftSettings.js'
 import { createLatestReminder } from './latestReminder.js'
 import { resolveSystemPrompt } from './prompt.js'
 import {
@@ -610,6 +611,8 @@ export const sendMessage = (targetSessionId: string | null) => {
       updatedAt: now,
       messages: [],
       rootMessageId: null,
+      // 主页预置的新对话设置在此消费（消费即清空，不影响之后的会话）
+      ...takeDraftSettings(),
     }
     sessionId = session.id
     touchSession(session.id)

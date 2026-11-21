@@ -147,7 +147,8 @@ export const App = () => {
             )}
           </div>
         </main>
-        {session ? <SessionSettingsPanel key={session.id} session={session} /> : null}
+        {/* 无会话（新对话主页）时面板编辑新对话草稿，发首条消息创建会话时应用 */}
+        <SessionSettingsPanel key={session?.id ?? 'draft'} session={session} />
         <SearchPanel />
       </div>
       <SettingsDialog />

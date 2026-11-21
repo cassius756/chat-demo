@@ -1,4 +1,4 @@
-/* 遮罩：仅桌面（移动端面板全屏覆盖，无需遮罩）；语言与抽屉遮罩一致 */
+/* 遮罩：与抽屉遮罩同语言（rgba + blur） */
 .mask {
   position: absolute;
   inset: 0;
@@ -175,12 +175,10 @@
 }
 
 @media not all and (min-width: 768px) {
-  .mask {
-    display: none;
-  }
-
+  /* 与左侧抽屉同形态：窄面板 + 遮罩 + 主内容后退 */
   .panel {
-    width: 100%;
+    width: 300px;
+    max-width: calc(100vw - 48px);
   }
 
   /* 移动端隐藏 textarea 原生缩放柄（视觉打磨） */
