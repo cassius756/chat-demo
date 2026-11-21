@@ -29,6 +29,12 @@ body {
   --ds-radius-pill: 100px; /* 原 40/100/4096，胶囊/全圆 */
 
   --ds-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  /* Telegram 式动效曲线：standard 快起缓收（安卓 Material/TG），decelerate 入场减速，sheet 面板拖曳感（TG iOS） */
+  --ds-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ds-ease-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ds-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --ds-duration-entering: 210ms;
+  --ds-duration-modal: 240ms;
 
   --ds-font-family-code:
     Menlo, Monaco, Consolas, 'Cascadia Mono', 'Ubuntu Mono', 'DejaVu Sans Mono', 'Liberation Mono',

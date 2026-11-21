@@ -17,7 +17,13 @@
   outline: none;
   transition:
     background-color var(--ds-transition-duration) var(--ds-ease-in-out),
-    opacity var(--ds-transition-duration) var(--ds-ease-in-out);
+    opacity var(--ds-transition-duration) var(--ds-ease-in-out),
+    transform 100ms var(--ds-ease-standard);
+
+  /* Telegram 式按压反馈：轻微缩放回弹 */
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
 
   &:focus-visible {
     box-shadow: 0 0 0 2px var(--dsw-alias-button-primary-fill);

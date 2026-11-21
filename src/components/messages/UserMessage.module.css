@@ -3,6 +3,7 @@
   flex-direction: column;
   align-items: flex-end;
   padding-bottom: 16px;
+  animation: message-in var(--ds-duration-entering) var(--ds-ease-decelerate);
 
   &.isFirst {
     padding-top: 34px;
@@ -101,4 +102,12 @@
   justify-content: flex-end;
   gap: 8px;
   margin: 6px 10px 10px;
+}
+
+/* Telegram 式消息入场：上浮淡入 */
+@keyframes message-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }

@@ -1,5 +1,6 @@
 .message {
   position: relative;
+  animation: message-in var(--ds-duration-entering) var(--ds-ease-decelerate);
 
   &:hover .actions,
   &:focus-within .actions {
@@ -135,5 +136,13 @@
   &.summaryActive {
     background-color: var(--dsw-alias-interactive-bg-hover);
     --search-row-site-logo-color: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+/* Telegram 式消息入场：上浮淡入 */
+@keyframes message-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
   }
 }
