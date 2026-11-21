@@ -1,4 +1,5 @@
 .container {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -11,6 +12,20 @@
 
   &:hover .actions {
     opacity: 1;
+  }
+
+  /* Telegram 式连续消息分组：组内非末条收紧间距，操作行浮起不占位 */
+  &.groupFirst,
+  &.groupMid {
+    padding-bottom: 4px;
+
+    .bottom {
+      position: absolute;
+      right: 0;
+      bottom: 2px;
+      margin-top: 0;
+      height: auto;
+    }
   }
 }
 
@@ -29,9 +44,10 @@
 }
 
 .bubble {
+  position: relative;
   max-width: calc(100% - 88px);
   box-sizing: border-box;
-  padding: 10px 16px;
+  padding: 10px 58px 10px 16px;
   border-radius: var(--ds-radius-xl);
   font-size: var(--ds-font-size-l);
   line-height: 1.5rem;
@@ -39,6 +55,44 @@
   background-color: var(--dsw-specific-bubble);
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* 组内相邻侧圆角收紧（右对齐气泡收右侧） */
+.container.groupFirst .bubble {
+  border-bottom-right-radius: var(--ds-radius-s);
+}
+
+.container.groupMid .bubble {
+  border-top-right-radius: var(--ds-radius-s);
+  border-bottom-right-radius: var(--ds-radius-s);
+}
+
+.container.groupLast .bubble {
+  border-top-right-radius: var(--ds-radius-s);
+}
+
+/* 尾巴：单条/组尾气泡右下的小尖角 */
+.bubbleTail::after {
+  content: '';
+  position: absolute;
+  right: -4px;
+  bottom: 6px;
+  width: 11px;
+  height: 11px;
+  background-color: var(--dsw-specific-bubble);
+  transform: rotate(45deg);
+  border-bottom-right-radius: 3px;
+}
+
+/* 气泡内时间戳（右侧预留条） */
+.time {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  font-size: var(--ds-font-size-2xs);
+  line-height: 1rem;
+  color: var(--dsw-alias-label-tertiary);
+  user-select: none;
 }
 
 @media not all and (min-width: 440px) {

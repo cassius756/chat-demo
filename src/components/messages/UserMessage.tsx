@@ -6,6 +6,7 @@ import { IconEditOutline16 } from '../base/icons.js'
 import { getFileViewType, isImage } from '../../services/attachments.js'
 import { editMessage, retryUpload } from '../../services/chat/store.js'
 import { stopReadAloud } from '../../services/speech/readAloud.js'
+import { formatTime } from '../../utils/format.js'
 import type { UserMessage as UserMessageType } from '../../services/chat/types.js'
 import { Button } from '../base/Button.js'
 import { IconButton } from '../base/IconButton.js'
@@ -19,6 +20,9 @@ import { MessageFile } from './MessageFile.js'
 import { CopyButton } from './CopyButton.js'
 import styles from './UserMessage.module.css'
 
+/** 组内位置：single 单条 / first 组首 / mid 组中 / last 组尾（Telegram 式连续消息分组） */
+export type GroupPos = 'single' | 'first' | 'mid' | 'last'
+
 export const UserMessage = memo(function UserMessage({
   sessionId,
   message,
@@ -28,6 +32,8 @@ export const UserMessage = memo(function UserMessage({
   busy,
   versions,
   onSelectVersion,
+  groupPos = 'single',
+  time,
 }: {
   sessionId: string
   message: UserMessageType
@@ -38,6 +44,10 @@ export const UserMessage = memo(function UserMessage({
   busy: boolean
   versions: MessageVersions
   onSelectVersion: SelectMessageVersion
+  /** 连续消息分组中的位置 */
+  groupPos?: GroupPos
+  /** 消息时间戳（毫秒），显示在气泡内 */
+  time?: number
 }) {
   const t = useTranslate()
   const [editing, setEditing] = useState(false)
@@ -61,8 +71,18 @@ export const UserMessage = memo(function UserMessage({
     }
   }
 
+  const bubbleTime = time !== undefined ? formatTime(time) : null
+
   return (
-    <div className={clsx(styles.container, isFirst && styles.isFirst)}>
+    <div
+      className={clsx(
+        styles.container,
+        isFirst && styles.isFirst,
+        groupPos === 'first' && styles.groupFirst,
+        groupPos === 'mid' && styles.groupMid,
+        groupPos === 'last' && styles.groupLast
+      )}
+    >
       {message.files.length > 0 ? (
         <div
           className={clsx(
@@ -114,7 +134,17 @@ export const UserMessage = memo(function UserMessage({
         </div>
       ) : (
         <>
-          {message.content ? <div className={styles.bubble}>{message.content}</div> : null}
+          {message.content ? (
+            <div
+              className={clsx(
+                styles.bubble,
+                (groupPos === 'single' || groupPos === 'last') && styles.bubbleTail
+              )}
+            >
+              {message.content}
+              {bubbleTime ? <span className={styles.time}>{bubbleTime}</span> : null}
+            </div>
+          ) : null}
           <div className={styles.bottom}>
             <div className={clsx(styles.actions, isLast && styles.alwaysShow)}>
               {message.content ? <CopyButton text={message.content} /> : null}
