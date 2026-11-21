@@ -10,6 +10,7 @@
   line-height: 1.375rem;
   color: var(--dsw-alias-label-primary);
   cursor: pointer;
+  overflow: hidden;
   transition:
     background-color 120ms var(--ds-ease-standard),
     color 120ms var(--ds-ease-standard);

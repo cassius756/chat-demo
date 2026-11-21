@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAnchoredPosition, useDismiss } from './anchored.js'
 import { IconCheckOutline16, IconChevronDownOutline14 } from './icons.js'
+import { rippleOnPointerDown } from '../../utils/ripple.js'
 import styles from './Select.module.css'
 
 export type SelectOption<T extends string> = { value: T; label: string; lang?: string }
@@ -75,6 +76,7 @@ export const Select = <T extends string>({
                   lang={option.lang}
                   aria-selected={option.value === value}
                   className={styles.option}
+                  onPointerDown={rippleOnPointerDown}
                   onClick={() => {
                     setOpen(false)
                     onChange(option.value)

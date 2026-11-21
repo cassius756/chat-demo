@@ -12,6 +12,21 @@
   flex-direction: column;
   flex: 1;
   min-width: 0;
+  transition:
+    transform var(--ds-duration-modal) var(--ds-ease-sheet),
+    border-radius var(--ds-duration-modal) var(--ds-ease-sheet),
+    box-shadow var(--ds-duration-modal) var(--ds-ease-sheet);
+}
+
+/* 移动端抽屉打开：主内容后退缩小加圆角，Telegram 式分层 */
+.mainRecede {
+  transform: translateX(20%) scale(0.94);
+  transform-origin: left center;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.04),
+    0 24px 48px rgba(0, 0, 0, 0.18);
 }
 
 .content {
