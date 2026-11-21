@@ -41,6 +41,14 @@
   transform: translateX(0);
 }
 
+.noTransition {
+  transition: none !important;
+
+  &::after {
+    transition: none;
+  }
+}
+
 /* 左缘软阴影与抽屉镜像同语言：伪元素 + opacity，关闭态不渗出右缘 */
 .panel::after {
   content: '';

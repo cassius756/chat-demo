@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import { setDraftSettings, useDraftSettings } from '../../services/chat/draftSettings.js'
 import { updateSessionSettings } from '../../services/chat/store.js'
@@ -9,7 +9,13 @@ import { Button } from '../base/Button.js'
 import { IconButton } from '../base/IconButton.js'
 import { registerOverlay } from '../base/Modal.js'
 import { Select } from '../base/Select.js'
-import { closeSessionSettings, useSessionSettings } from './sessionSettingsState.js'
+import { useMobileSider } from '../sider/mobileSiderState.js'
+import { useEdgeDrawer } from '../sider/useEdgeDrawer.js'
+import {
+  closeSessionSettings,
+  openSessionSettings,
+  useSessionSettings,
+} from './sessionSettingsState.js'
 import styles from './SessionSettingsPanel.module.css'
 
 const MAX_TOKEN_OPTIONS = [4096, 8192, 16384, 32768]
@@ -51,6 +57,21 @@ export const SessionSettingsPanel = ({ session }: { session?: Session }) => {
   // Esc 关闭：仅打开时入遮盖层栈，只响应最上层（面板内 Select 展开时其捕获 Esc 优先）
   useEffect(() => (open ? registerOverlay(closeSessionSettings) : undefined), [open])
 
+  // 手势：横拖面板关闭、右缘左滑拉出（与左侧抽屉镜像）；抽屉打开时不抢右缘手势
+  const drawerOpen = useMobileSider((state) => state.open)
+  const panelRef = useRef<HTMLDivElement>(null)
+  const maskRef = useRef<HTMLDivElement>(null)
+  const { onDrawerPointerDown, dragging } = useEdgeDrawer({
+    side: 'right',
+    open,
+    onOpen: openSessionSettings,
+    onClose: closeSessionSettings,
+    drawerRef: panelRef,
+    maskRef,
+    shadowVar: '--panel-shadow',
+    enabled: !drawerOpen,
+  })
+
   const paramValue = (value: boolean | undefined) =>
     value === undefined ? 'global' : value ? 'on' : 'off'
   const applySettings = (patch: {
@@ -69,14 +90,17 @@ export const SessionSettingsPanel = ({ session }: { session?: Session }) => {
   return (
     <>
       <div
-        className={clsx(styles.mask, open && styles.maskOpen)}
+        ref={maskRef}
+        className={clsx(styles.mask, open && !dragging && styles.maskOpen)}
         onMouseDown={(event) => event.target === event.currentTarget && closeSessionSettings()}
       />
       <div
-        className={clsx(styles.panel, open && styles.panelOpen)}
+        ref={panelRef}
+        className={clsx(styles.panel, open && styles.panelOpen, dragging && styles.noTransition)}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        onPointerDown={onDrawerPointerDown}
       >
         <div className={styles.header}>
           <div id={titleId} className={styles.title}>

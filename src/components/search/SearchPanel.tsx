@@ -14,7 +14,8 @@ export const SearchPanel = () => {
     return null
   }
   return (
-    <aside className={styles.panel}>
+    // role="dialog"：移动端全屏覆盖时进入边缘手势/弹层的互斥 guard
+    <aside className={styles.panel} role="dialog">
       <div className={styles.header}>
         <div role="heading" className={styles.title}>
           {t('searchResult')}
