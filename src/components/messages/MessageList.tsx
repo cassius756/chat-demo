@@ -56,7 +56,7 @@ const groupPosition = (messages: Message[], index: number): GroupPos => {
   return next && sameGroup(current, next) ? 'mid' : 'last'
 }
 
-/** 分隔条与浮动日期的标签：今天/昨天/本地化月日 */
+/** 分隔条与浮动日期的标签：今天/昨天/本地化月日（跨年补年份，Telegram 同款） */
 const dateLabel = (value: number, locale: string, today: () => string, yesterday: () => string) => {
   const day = dayStart(value)
   const now = Date.now()
@@ -66,9 +66,15 @@ const dateLabel = (value: number, locale: string, today: () => string, yesterday
   if (day === dayStart(now - 86_400_000)) {
     return yesterday()
   }
+  const date = new Date(value)
+  const otherYear = date.getFullYear() !== new Date(now).getFullYear()
   return locale === 'en-US'
-    ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(new Date(value))
-    : `${new Date(value).getMonth() + 1}月${new Date(value).getDate()}日`
+    ? new Intl.DateTimeFormat('en-US', {
+        month: 'short',
+        day: 'numeric',
+        ...(otherYear ? { year: 'numeric' } : {}),
+      }).format(date)
+    : `${otherYear ? `${date.getFullYear()}年` : ''}${date.getMonth() + 1}月${date.getDate()}日`
 }
 
 export const MessageList = ({
@@ -208,6 +214,8 @@ export const MessageList = ({
       restoreScrollRef.current = { messageId, top: anchorTop }
       stickyRef.current = false
       setPinned(false)
+      // 版本切换的锚定滚动可能引发一次 scrollTop 增大，避免被误判为浏览历史而收起顶栏
+      setHeaderHidden(false)
       closeSearchPanel()
       selectMessageVersion(session.id, messageId)
     },
@@ -239,17 +247,19 @@ export const MessageList = ({
     }
     const onScroll = () => {
       const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < STICKY_THRESHOLD
-      const scrollingUp = el.scrollTop < scrollTopRef.current
-      // 仅在用户向上滚动时停止跟随底部，布局或内容增高时保持跟随状态。
+      // 向历史方向滚动 = scrollTop 减小（手指下滑、内容下移露出更早的消息）。
+      // 程序性滚动（跟随底部/回底按钮）触发前已把 scrollTopRef 推进到终点，不会误判。
+      const scrollingToHistory = el.scrollTop < scrollTopRef.current
+      // 仅在离开底部看历史时停止跟随；布局或内容增高（sticky 滚动）保持跟随状态。
       if (nearBottom) {
         stickyRef.current = true
-      } else if (scrollingUp) {
+      } else if (scrollingToHistory) {
         stickyRef.current = false
       }
       scrollTopRef.current = el.scrollTop
       setPinned((value) => (value === stickyRef.current ? value : stickyRef.current))
-      // Telegram 式顶栏：上滑浏览历史时收起，下滑或近底时露出
-      setHeaderHidden(scrollingUp && !nearBottom)
+      // Telegram 式顶栏：滚向历史时收起，滚回底部方向或近底时露出
+      setHeaderHidden(scrollingToHistory && !nearBottom)
       updateDatePill()
     }
     el.addEventListener('scroll', onScroll, { passive: true })

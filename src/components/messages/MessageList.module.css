@@ -63,7 +63,8 @@
   z-index: 30;
   height: 0;
   display: flex;
-  justify-content: flex-end;
+  /* Telegram 式：滚动浏览时日期胶囊吸顶居中 */
+  justify-content: center;
   width: calc(var(--message-list-max-width) - 2 * var(--message-list-padding-horizontal));
   max-width: calc(100% - 40px);
   margin: 0 auto;

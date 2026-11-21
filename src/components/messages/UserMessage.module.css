@@ -48,7 +48,8 @@
   position: relative;
   max-width: calc(100% - 88px);
   box-sizing: border-box;
-  padding: 10px 58px 10px 16px;
+  /* 右侧为时间戳预留：时间紧贴右缘（right 8px），预留条收窄，短消息不再撑出大片空白 */
+  padding: 10px 46px 10px 16px;
   border-radius: var(--ds-radius-xl);
   font-size: var(--ds-font-size-l);
   line-height: 1.5rem;
@@ -85,11 +86,11 @@
   border-bottom-right-radius: 3px;
 }
 
-/* 气泡内时间戳（右侧预留条） */
+/* 气泡内时间戳：右下紧贴气泡右缘（Telegram Web 同款布局） */
 .time {
   position: absolute;
-  right: 12px;
-  bottom: 8px;
+  right: 8px;
+  bottom: 9px;
   font-size: var(--ds-font-size-2xs);
   line-height: 1rem;
   color: var(--dsw-alias-label-tertiary);
