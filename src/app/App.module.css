@@ -29,6 +29,17 @@
     0 24px 48px rgba(0, 0, 0, 0.18);
 }
 
+/* 移动端会话设置面板打开：与抽屉镜像，主内容向左后退让位 */
+.mainPush {
+  transform: translateX(-20%) scale(0.94);
+  transform-origin: right center;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.04),
+    0 24px 48px rgba(0, 0, 0, 0.18);
+}
+
 .content {
   position: relative;
   flex: 1;

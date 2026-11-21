@@ -13,6 +13,11 @@ import {
 import { SearchPanel } from '../components/search/SearchPanel.js'
 import { closeSearchPanel } from '../components/search/searchPanelState.js'
 import { SessionView } from '../components/session/SessionView.js'
+import { SessionSettingsPanel } from '../components/session/SessionSettingsPanel.js'
+import {
+  closeSessionSettings,
+  useSessionSettings,
+} from '../components/session/sessionSettingsState.js'
 import { MobileHeader } from '../components/session/MobileHeader.js'
 import { Welcome } from '../components/session/Welcome.js'
 import { ensureApiKey } from '../components/settings/settingsDialogState.js'
@@ -34,6 +39,7 @@ export const App = () => {
   // 移动端侧边栏以独立抽屉管理开合状态
   const siderCollapsed = useSettings((state) => state.siderCollapsed) && !isMobile
   const mobileSiderOpen = useMobileSider((state) => state.open)
+  const sessionSettingsOpen = useSessionSettings((state) => state.open)
   const ready = useChatStore((state) => state.ready)
   const initError = useChatStore((state) => state.initError)
   const saveError = useChatStore((state) => Object.values(state.sessionSaveErrors).some(Boolean))
@@ -66,8 +72,11 @@ export const App = () => {
   useEffect(closeSearchPanel, [activeId])
   // 切换会话时停止朗读
   useEffect(stopReadAloud, [activeId])
-  // 移动端选中会话、切换布局后收起抽屉
-  useEffect(closeMobileSider, [activeId, isMobile])
+  // 移动端选中会话、切换布局后收起抽屉；会话设置面板只属于当前会话，一并收起
+  useEffect(() => {
+    closeMobileSider()
+    closeSessionSettings()
+  }, [activeId, isMobile])
 
   useEffect(() => {
     void initChat()
@@ -79,7 +88,13 @@ export const App = () => {
     <>
       <div ref={frameRef} className={styles.frame}>
         {isMobile ? <MobileSider /> : siderCollapsed ? null : <Sider />}
-        <main className={clsx(styles.main, isMobile && mobileSiderOpen && styles.mainRecede)}>
+        <main
+          className={clsx(
+            styles.main,
+            isMobile && mobileSiderOpen && styles.mainRecede,
+            isMobile && sessionSettingsOpen && styles.mainPush
+          )}
+        >
           {saveError ? (
             <div className={styles.saveError} role="alert">
               <span>{t('sessionSaveFailed')}</span>
@@ -132,6 +147,7 @@ export const App = () => {
             )}
           </div>
         </main>
+        {session ? <SessionSettingsPanel key={session.id} session={session} /> : null}
         <SearchPanel />
       </div>
       <SettingsDialog />

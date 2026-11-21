@@ -1,0 +1,190 @@
+/* 遮罩：仅桌面（移动端面板全屏覆盖，无需遮罩）；语言与抽屉遮罩一致 */
+.mask {
+  position: absolute;
+  inset: 0;
+  z-index: 849;
+  background-color: rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ds-duration-modal) var(--ds-ease-sheet);
+
+  [data-ds-dark-theme] & {
+    background-color: rgba(0, 0, 0, 0.5);
+  }
+}
+
+.maskOpen {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 常驻挂载：关闭时移出屏幕，开合走 transform 过渡（抽屉同款架构，方向相反） */
+.panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 850;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 400px;
+  background-color: var(--dsw-specific-sidebar-fill);
+  color: var(--dsw-alias-label-primary);
+  transform: translateX(100%);
+  transition: transform var(--ds-duration-modal) var(--ds-ease-sheet);
+  touch-action: pan-y;
+}
+
+.panelOpen {
+  transform: translateX(0);
+}
+
+/* 左缘软阴影与抽屉镜像同语言：伪元素 + opacity，关闭态不渗出右缘 */
+.panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: -16px 0 40px rgba(0, 0, 0, 0.25);
+  opacity: var(--panel-shadow, 0);
+  transition: opacity var(--ds-duration-modal) var(--ds-ease-sheet);
+}
+
+.panelOpen::after {
+  opacity: var(--panel-shadow, 1);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  height: 60px;
+  padding: 0 14px 0 20px;
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+}
+
+.title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--ds-font-size-m);
+  line-height: 1.375rem;
+  font-weight: 500;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 16px 20px 24px;
+  scrollbar-color: var(--scroll-color) transparent;
+}
+
+.sectionTitle {
+  margin: 0 0 8px;
+  font-size: var(--ds-font-size-s);
+  font-weight: 600;
+  line-height: 1.25rem;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.description {
+  font-size: var(--ds-font-size-xs);
+  line-height: 1.125rem;
+  color: var(--dsw-alias-label-tertiary);
+  margin-bottom: 8px;
+}
+
+.infoList {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: var(--ds-font-size-s);
+    line-height: 1.25rem;
+  }
+
+  dt {
+    color: var(--dsw-alias-label-tertiary);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--dsw-alias-label-primary);
+  }
+}
+
+.promptInput {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 96px;
+  padding: 10px 14px;
+  border-radius: var(--ds-radius-m);
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.375rem;
+  resize: vertical;
+  transition: border-color var(--ds-transition-duration) var(--ds-ease-in-out);
+
+  &:focus {
+    outline: none;
+    border-color: var(--dsw-alias-brand-primary);
+  }
+}
+
+.rowActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.paramRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+  font-size: var(--ds-font-size-s);
+  line-height: 1.25rem;
+}
+
+.usageTotals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: var(--ds-font-size-xs);
+  line-height: 1.125rem;
+  color: var(--dsw-alias-label-secondary);
+  margin-bottom: 4px;
+}
+
+@media not all and (min-width: 768px) {
+  .mask {
+    display: none;
+  }
+
+  .panel {
+    width: 100%;
+  }
+
+  /* 移动端隐藏 textarea 原生缩放柄（视觉打磨） */
+  .promptInput {
+    resize: none;
+  }
+}
