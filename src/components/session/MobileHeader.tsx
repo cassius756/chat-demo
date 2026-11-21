@@ -1,8 +1,10 @@
+import clsx from 'clsx'
 import { IconMenuOutline20, IconNewChatOutline20, IconSettingsOutline16 } from '../base/icons.js'
 import { useTranslate } from '../../i18n/index.js'
 import { newChat } from '../../services/chat/store.js'
 import { IconButton } from '../base/IconButton.js'
 import { openMobileSider } from '../sider/mobileSiderState.js'
+import { useHeaderReveal } from '../messages/scrollRevealState.js'
 import styles from './MobileHeader.module.css'
 
 /** 移动端顶栏：左侧菜单打开侧边栏；会话页再显示标题、会话设置与开启新对话 */
@@ -14,8 +16,10 @@ export const MobileHeader = ({
   onOpenSettings?: () => void
 }) => {
   const t = useTranslate()
+  // 仅会话页跟随滚动收起；欢迎页顶栏常显
+  const hidden = useHeaderReveal((state) => state.hidden) && title !== undefined
   return (
-    <div className={styles.header}>
+    <div className={clsx(styles.header, hidden && styles.hidden)}>
       <IconButton
         size="xl"
         tone="primary"

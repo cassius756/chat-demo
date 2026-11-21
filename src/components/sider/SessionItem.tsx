@@ -8,6 +8,7 @@ import { IconButton } from '../base/IconButton.js'
 import { Menu } from '../base/Menu.js'
 import { closeMobileSider } from './mobileSiderState.js'
 import { rippleOnPointerDown } from '../../utils/ripple.js'
+import { useChatStore } from '../../services/chat/store.js'
 import styles from './SessionItem.module.css'
 
 export const SessionItem = memo(function SessionItem({
@@ -22,6 +23,8 @@ export const SessionItem = memo(function SessionItem({
   const t = useTranslate()
   const [editing, setEditing] = useState(false)
   const displayTitle = session.title || t('untitledChat')
+  // Telegram 式列表状态：正在生成的会话标题后跟跳动的小点
+  const streamingNow = useChatStore((state) => Object.hasOwn(state.streaming, session.id))
 
   if (editing) {
     const finish = (title: string) => {
@@ -57,7 +60,16 @@ export const SessionItem = memo(function SessionItem({
         closeMobileSider()
       }}
     >
-      <div className={styles.title}>{displayTitle}</div>
+      <div className={styles.title}>
+        {displayTitle}
+        {streamingNow ? (
+          <span className={styles.typing} aria-hidden>
+            <i />
+            <i />
+            <i />
+          </span>
+        ) : null}
+      </div>
       <div
         className={styles.action}
         onClick={(event) => event.stopPropagation()}

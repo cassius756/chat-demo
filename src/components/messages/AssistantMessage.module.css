@@ -1,6 +1,7 @@
 .message {
   position: relative;
-  animation: message-in var(--ds-duration-entering) var(--ds-ease-decelerate);
+  animation: message-in var(--ds-duration-entering) var(--ds-ease-decelerate) backwards;
+  animation-delay: var(--stagger, 0ms);
 
   &:hover .actions,
   &:focus-within .actions {

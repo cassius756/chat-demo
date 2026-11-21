@@ -13,6 +13,7 @@ import { IconChevronDownOutline14 } from '../base/icons.js'
 import { useTranslate } from '../../i18n/index.js'
 import { AssistantMessage } from './AssistantMessage.js'
 import { ScrollToBottomContext } from './scrollContext.js'
+import { setHeaderHidden } from './scrollRevealState.js'
 import { UserMessage, type GroupPos } from './UserMessage.js'
 import type { Message } from '../../services/chat/types.js'
 
@@ -193,6 +194,7 @@ export const MessageList = ({
     }
     stickyRef.current = true
     setPinned(true)
+    setHeaderHidden(false)
     scrollToBottom()
   }, [session.id, lastMessageId, scrollToBottom])
 
@@ -237,14 +239,17 @@ export const MessageList = ({
     }
     const onScroll = () => {
       const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < STICKY_THRESHOLD
+      const scrollingUp = el.scrollTop < scrollTopRef.current
       // 仅在用户向上滚动时停止跟随底部，布局或内容增高时保持跟随状态。
       if (nearBottom) {
         stickyRef.current = true
-      } else if (el.scrollTop < scrollTopRef.current) {
+      } else if (scrollingUp) {
         stickyRef.current = false
       }
       scrollTopRef.current = el.scrollTop
       setPinned((value) => (value === stickyRef.current ? value : stickyRef.current))
+      // Telegram 式顶栏：上滑浏览历史时收起，下滑或近底时露出
+      setHeaderHidden(scrollingUp && !nearBottom)
       updateDatePill()
     }
     el.addEventListener('scroll', onScroll, { passive: true })
@@ -275,7 +280,15 @@ export const MessageList = ({
                   : null
               previousDay = day
               return (
-                <div key={message.id} data-time={message.createdAt}>
+                <div
+                  key={message.id}
+                  data-time={message.createdAt}
+                  style={
+                    index < 8
+                      ? ({ '--stagger': `${index * 35}ms` } as React.CSSProperties)
+                      : undefined
+                  }
+                >
                   {divider ? <div className={styles.dateDivider}>{divider}</div> : null}
                   {message.role === 'user' ? (
                     <UserMessage

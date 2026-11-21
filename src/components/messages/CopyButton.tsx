@@ -14,7 +14,11 @@ export const CopyButton = ({ text }: { text: string }) => {
 
   return (
     <IconButton
-      icon={copied ? <IconCheckOutline16 /> : <IconCopyOutline16 />}
+      icon={
+        <span key={String(copied)} className="icon-morph">
+          {copied ? <IconCheckOutline16 /> : <IconCopyOutline16 />}
+        </span>
+      }
       tooltip={t('copy')}
       tooltipPlacement="bottom"
       onClick={async () => {

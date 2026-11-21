@@ -213,6 +213,7 @@
   inset: 0;
   z-index: 799;
   background-color: rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(2px);
   animation: mask-in var(--ds-duration-entering) ease-out;
 
   [data-ds-dark-theme] & {

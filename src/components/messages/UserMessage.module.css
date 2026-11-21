@@ -4,7 +4,8 @@
   flex-direction: column;
   align-items: flex-end;
   padding-bottom: 16px;
-  animation: message-in var(--ds-duration-entering) var(--ds-ease-decelerate);
+  animation: message-in var(--ds-duration-entering) var(--ds-ease-decelerate) backwards;
+  animation-delay: var(--stagger, 0ms);
 
   &.isFirst {
     padding-top: 34px;

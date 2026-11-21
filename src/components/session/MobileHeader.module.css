@@ -5,6 +5,19 @@
   box-sizing: border-box;
   height: 60px;
   padding: 12px 10px 4px;
+  overflow: hidden;
+  transition:
+    height 200ms var(--ds-ease-standard),
+    opacity 200ms var(--ds-ease-standard),
+    transform 200ms var(--ds-ease-standard);
+}
+
+/* Telegram 式：上滑浏览历史时收起顶栏腾出阅读空间 */
+.hidden {
+  height: 0;
+  opacity: 0;
+  transform: translateY(-6px);
+  pointer-events: none;
 }
 
 .title {

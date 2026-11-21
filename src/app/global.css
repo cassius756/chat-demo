@@ -82,3 +82,16 @@ body.change-theme *::after {
     opacity: 0;
   }
 }
+
+/* Telegram 式图标切换：旋转缩放入场（元素重挂载即触发） */
+.icon-morph {
+  display: inline-flex;
+  animation: icon-morph 180ms var(--ds-ease-decelerate);
+}
+
+@keyframes icon-morph {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.6);
+  }
+}

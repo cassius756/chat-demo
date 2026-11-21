@@ -298,7 +298,9 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
                 stopReply(sessionId)
               }}
             >
-              <IconStopFill16 />
+              <span className="icon-morph">
+                <IconStopFill16 />
+              </span>
             </button>
           ) : (
             <button
@@ -308,7 +310,9 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
               aria-disabled={!canSend}
               onClick={send}
             >
-              <IconSendOutline16 />
+              <span className="icon-morph">
+                <IconSendOutline16 />
+              </span>
             </button>
           )}
         </div>
