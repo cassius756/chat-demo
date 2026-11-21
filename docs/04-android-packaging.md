@@ -86,5 +86,13 @@ node cdp-eval.mjs '<ws-url>' '@expression.js'   # @ 前缀表示从文件读表�
 
 - 改 web 代码后重打包：`pnpm android:apk`（约 1 分钟）；只改原生层：直接 gradlew
 - `android/local.properties`（SDK 路径）不入库；`android/.gitignore` 已覆盖产物
-- 正式分发前必做：签名 keystore（丢失=无法升级）、`allowBackup="false"`（安全，见 roadmap P0）、应用图标、更新检查机制
+- 正式分发前必做：签名 keystore（丢失=无法升级）、~~`allowBackup="false"`~~（✅ 已于 `f52d177` 落实，aapt 复核 0x0）、应用图标（❌ 仍为 Capacitor 默认）、更新检查机制
 - ⚠️ 已知残留风险：blob:/data: URL 的 target=\_blank（附件 PDF 预览）在系统浏览器打不开——真机未复现阻断，异常时该场景改应用内预览（后续轮次）
+
+### 2026-11-21 更新
+
+- `MainActivity` 曾为外观联动加入 PlatformColor 插件（状态栏染色/Monet 取色/冷启动底色），随个人使用裁剪已移除，**回到裸 `BridgeActivity`**（`25b5664`）
+- CDP 方法学新增两条硬经验（详见 [06 第五节](06-personal-use-and-telegram-visuals.md)）：
+  1. 动效断言用 computed style（animationName/transform 矩阵）；退场逐帧采样须**页内** setInterval（CDP 往返延迟大于动画时长）
+  2. **合成 scroll 事件会在原生事件后重复触发监听器、翻转有状态的方向判定（探针伪影）**——滚动/手势验证必须用 `adb shell input swipe` 真手势
+- 手势层注意：抽屉拖拽依赖 `touch-action: pan-y` 与 pointer 事件，混合原生返回键行为（native.ts backButton）已共存验证

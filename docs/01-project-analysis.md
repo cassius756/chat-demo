@@ -1,5 +1,7 @@
 # chat-demo 项目深度分析
 
+> 本文为 2026-11-20 对**上游原始状态**的分析快照（当时零测试、纯 web）。此后本 fork 已新增：vitest 测试体系（现 90 个）、Android Capacitor 打包、会话级设置（系统提示词/参数/用量）、运行时 API 地址、schema 迁移框架与 Telegram 式动效层——现状见 [README 状态速览](README.md) 与 [06](06-personal-use-and-telegram-visuals.md)。
+
 ## 一、项目定位
 
 **DeepSeek 官方开源演示客户端**（v0.1.2，MIT，fork 自 deepseek-ai/chat-demo）——纯前端、无后端的 Chatbot，浏览器直连 `https://api.deepseek.com`。官方文档"演示客户端"一节对应的源码，实质是 **DeepSeek Messages API 扩展模式的参考实现**。
