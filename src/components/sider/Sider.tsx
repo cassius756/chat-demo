@@ -140,16 +140,30 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
   )
 }
 
-/** 移动端抽屉：浮在页面上方，点空白区域关闭。 */
+/** 移动端抽屉：浮在页面上方，左滑入场；点空白区域关闭，关闭时播放退场动画后再卸载。 */
 export const MobileSider = () => {
   const open = useMobileSider((state) => state.open)
-  if (!open) {
+  const [visible, setVisible] = useState(open)
+  useEffect(() => {
+    if (open) {
+      setVisible(true)
+      return
+    }
+    // 退场动画播完再卸载
+    const timer = setTimeout(() => setVisible(false), 280)
+    return () => clearTimeout(timer)
+  }, [open])
+  if (!visible) {
     return null
   }
+  const closing = !open
   return (
     <>
-      <div className={styles.drawerMask} onClick={closeMobileSider} />
-      <div className={styles.drawer}>
+      <div
+        className={clsx(styles.drawerMask, closing && styles.drawerMaskOut)}
+        onClick={closeMobileSider}
+      />
+      <div className={clsx(styles.drawer, closing && styles.drawerOut)}>
         <Sider mobile />
       </div>
     </>
