@@ -70,14 +70,21 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const search = sessionSearch ?? globalSearch
   const toggleThinking = () => {
     if (sessionId !== null) {
-      updateSessionSettings(sessionId, { thinking: !thinking })
+      // 切回与全局一致的值时清除会话覆盖，避免会话永远无法回到“跟随全局”
+      const next = !thinking
+      updateSessionSettings(sessionId, {
+        thinking: next === globalThinking ? undefined : next,
+      })
     } else {
       setThinking(!thinking)
     }
   }
   const toggleSearch = () => {
     if (sessionId !== null) {
-      updateSessionSettings(sessionId, { search: !search })
+      const next = !search
+      updateSessionSettings(sessionId, {
+        search: next === globalSearch ? undefined : next,
+      })
     } else {
       setSearch(!search)
     }

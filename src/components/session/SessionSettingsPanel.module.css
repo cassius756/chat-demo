@@ -158,9 +158,20 @@
 
 .rowActions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 8px;
+}
+
+.dirtyHint {
+  margin-right: auto;
+  overflow: hidden;
+  font-size: var(--ds-font-size-xs);
+  line-height: 1.125rem;
+  color: var(--dsw-alias-label-tertiary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .paramRow {

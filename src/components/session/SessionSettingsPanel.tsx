@@ -1,20 +1,24 @@
 import clsx from 'clsx'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import { setDraftSettings, useDraftSettings } from '../../services/chat/draftSettings.js'
+import { DEFAULT_SYSTEM_PROMPT } from '../../services/chat/prompt.js'
 import { updateSessionSettings } from '../../services/chat/store.js'
 import type { Session } from '../../services/chat/types.js'
 import { IconCloseOutline16 } from '../base/icons.js'
 import { Button } from '../base/Button.js'
 import { IconButton } from '../base/IconButton.js'
-import { registerOverlay } from '../base/Modal.js'
+import { Modal, registerOverlay } from '../base/Modal.js'
 import { Select } from '../base/Select.js'
 import { useMobileSider } from '../sider/mobileSiderState.js'
 import { useEdgeDrawer } from '../sider/useEdgeDrawer.js'
 import {
+  clearPendingPrompt,
   closeSessionSettings,
   openSessionSettings,
+  readPendingPrompt,
   useSessionSettings,
+  writePendingPrompt,
 } from './sessionSettingsState.js'
 import styles from './SessionSettingsPanel.module.css'
 
@@ -40,22 +44,64 @@ const useSessionUsage = (session: Session | undefined) =>
   }, [session?.messages])
 
 /**
- * 会话设置右侧边栏：Telegram 式从右缘滑入，与左侧抽屉同形态（移动端 300px + 遮罩 +
- * 主内容后退，桌面 400px + 遮罩）。有活跃会话时编辑会话属性；主页（无会话）时编辑
- * 新对话草稿，发送第一条消息创建会话时应用。
+ * 会话设置右侧边栏：只负责会话属性，不再重复输入框已有的深度思考/搜索开关。
+ * 有活跃会话时编辑会话属性；主页（无会话）时编辑新对话草稿，发送第一条消息创建会话时应用。
  */
 export const SessionSettingsPanel = ({ session }: { session?: Session }) => {
   const t = useTranslate()
   const open = useSessionSettings((state) => state.open)
   const draft = useDraftSettings((state) => state.draft)
   const titleId = useId()
+  const current = session ?? draft
+  const promptKey = session?.id ?? 'draft'
+  const [promptValue, setPromptValue] = useState(
+    () => readPendingPrompt(promptKey) ?? current.systemPrompt ?? ''
+  )
+  const [discardOpen, setDiscardOpen] = useState(false)
   const usage = useSessionUsage(session)
-  const [promptValue, setPromptValue] = useState((session ?? draft).systemPrompt ?? '')
+  const savedPrompt = (current.systemPrompt ?? '').trim()
+  const dirty = (promptValue.trim() || '') !== savedPrompt
+  const dirtyRef = useRef(dirty)
+  dirtyRef.current = dirty
   const formatNumber = (value: number) => value.toLocaleString()
   const formatTime = (ms: number) => new Date(ms).toLocaleString()
 
+  const applySettings = (patch: { systemPrompt?: string; maxOutputTokens?: number }) =>
+    session ? updateSessionSettings(session.id, patch) : setDraftSettings(patch)
+
+  const updatePrompt = (value: string) => {
+    setPromptValue(value)
+    if ((value.trim() || '') !== savedPrompt) {
+      writePendingPrompt(promptKey, value)
+    } else {
+      clearPendingPrompt(promptKey)
+    }
+  }
+
+  const confirmPrompt = () => {
+    const value = promptValue.trim()
+    applySettings({ systemPrompt: value || undefined })
+    clearPendingPrompt(promptKey)
+    setPromptValue(value)
+  }
+
+  const restorePrompt = () => {
+    applySettings({ systemPrompt: undefined })
+    clearPendingPrompt(promptKey)
+    setPromptValue('')
+  }
+
+  // 面板内关闭优先走这里：提示词有未保存修改时先确认，避免静默丢弃。
+  const requestClose = useCallback(() => {
+    if (dirtyRef.current) {
+      setDiscardOpen(true)
+      return
+    }
+    closeSessionSettings()
+  }, [])
+
   // Esc 关闭：仅打开时入遮盖层栈，只响应最上层（面板内 Select 展开时其捕获 Esc 优先）
-  useEffect(() => (open ? registerOverlay(closeSessionSettings) : undefined), [open])
+  useEffect(() => (open ? registerOverlay(requestClose) : undefined), [open, requestClose])
 
   // 手势：横拖面板关闭、右缘左滑拉出（与左侧抽屉镜像）；抽屉打开时不抢右缘手势
   const drawerOpen = useMobileSider((state) => state.open)
@@ -65,34 +111,29 @@ export const SessionSettingsPanel = ({ session }: { session?: Session }) => {
     side: 'right',
     open,
     onOpen: openSessionSettings,
-    onClose: closeSessionSettings,
+    onClose: requestClose,
     drawerRef: panelRef,
     maskRef,
     shadowVar: '--panel-shadow',
     enabled: !drawerOpen,
   })
 
-  const paramValue = (value: boolean | undefined) =>
-    value === undefined ? 'global' : value ? 'on' : 'off'
-  const applySettings = (patch: {
-    systemPrompt?: string
-    thinking?: boolean
-    search?: boolean
-    maxOutputTokens?: number
-  }) => (session ? updateSessionSettings(session.id, patch) : setDraftSettings(patch))
-  const setParam = (key: 'thinking' | 'search', value: string) =>
-    applySettings({ [key]: value === 'global' ? undefined : value === 'on' })
-
-  const current = session ?? draft
   const maxTokens =
     current.maxOutputTokens !== undefined ? String(current.maxOutputTokens) : 'unlimited'
+
+  const discardPrompt = () => {
+    clearPendingPrompt(promptKey)
+    setPromptValue(current.systemPrompt ?? '')
+    setDiscardOpen(false)
+    closeSessionSettings()
+  }
 
   return (
     <>
       <div
         ref={maskRef}
         className={clsx(styles.mask, open && !dragging && styles.maskOpen)}
-        onMouseDown={(event) => event.target === event.currentTarget && closeSessionSettings()}
+        onMouseDown={(event) => event.target === event.currentTarget && requestClose()}
       />
       <div
         ref={panelRef}
@@ -104,12 +145,13 @@ export const SessionSettingsPanel = ({ session }: { session?: Session }) => {
       >
         <div className={styles.header}>
           <div id={titleId} className={styles.title}>
-            {t('sessionSettingsTitle')}
+            {session ? t('sessionSettingsTitle') : t('sessionSettingsDraftTitle')}
           </div>
           <IconButton
+            size="m"
             icon={<IconCloseOutline16 />}
             aria-label={t('close')}
-            onClick={closeSessionSettings}
+            onClick={requestClose}
           />
         </div>
         <div className={styles.body}>
@@ -137,31 +179,28 @@ export const SessionSettingsPanel = ({ session }: { session?: Session }) => {
 
           <section>
             <h3 className={styles.sectionTitle}>{t('sessionSettingsPrompt')}</h3>
-            <div className={styles.description}>{t('sessionPromptDescription')}</div>
+            <div className={styles.description}>
+              {session ? t('sessionPromptDescription') : t('sessionPromptDraftDescription')}
+            </div>
             <textarea
               className={styles.promptInput}
-              placeholder={t('sessionPromptPlaceholder')}
+              placeholder={DEFAULT_SYSTEM_PROMPT}
+              aria-label={t('sessionSettingsPrompt')}
               spellCheck={false}
               value={promptValue}
-              onChange={(event) => setPromptValue(event.target.value)}
+              onChange={(event) => updatePrompt(event.target.value)}
             />
             <div className={styles.rowActions}>
+              {dirty ? <span className={styles.dirtyHint}>{t('sessionPromptUnsaved')}</span> : null}
               <Button
                 variant="outlined"
                 size="s"
                 disabled={!current.systemPrompt && !promptValue.trim()}
-                onClick={() => {
-                  applySettings({ systemPrompt: undefined })
-                  setPromptValue('')
-                }}
+                onClick={restorePrompt}
               >
                 {t('sessionPromptFollowGlobal')}
               </Button>
-              <Button
-                size="s"
-                disabled={(promptValue.trim() || '') === (current.systemPrompt ?? '')}
-                onClick={() => applySettings({ systemPrompt: promptValue })}
-              >
+              <Button size="s" disabled={!dirty} onClick={confirmPrompt}>
                 {t('confirm')}
               </Button>
             </div>
@@ -169,32 +208,6 @@ export const SessionSettingsPanel = ({ session }: { session?: Session }) => {
 
           <section>
             <h3 className={styles.sectionTitle}>{t('sessionSettingsParams')}</h3>
-            <div className={styles.paramRow}>
-              <span>{t('thinkingSwitch')}</span>
-              <Select
-                ariaLabel={t('thinkingSwitch')}
-                value={paramValue(current.thinking)}
-                options={[
-                  { value: 'global', label: t('sessionSettingsFollowGlobal') },
-                  { value: 'on', label: t('sessionSettingsOn') },
-                  { value: 'off', label: t('sessionSettingsOff') },
-                ]}
-                onChange={(value) => setParam('thinking', value)}
-              />
-            </div>
-            <div className={styles.paramRow}>
-              <span>{t('search')}</span>
-              <Select
-                ariaLabel={t('search')}
-                value={paramValue(current.search)}
-                options={[
-                  { value: 'global', label: t('sessionSettingsFollowGlobal') },
-                  { value: 'on', label: t('sessionSettingsOn') },
-                  { value: 'off', label: t('sessionSettingsOff') },
-                ]}
-                onChange={(value) => setParam('search', value)}
-              />
-            </div>
             <div className={styles.paramRow}>
               <span>{t('sessionSettingsMaxTokens')}</span>
               <Select
@@ -249,6 +262,24 @@ export const SessionSettingsPanel = ({ session }: { session?: Session }) => {
           ) : null}
         </div>
       </div>
+      {discardOpen ? (
+        <Modal
+          title={t('sessionPromptDiscardTitle')}
+          onClose={() => setDiscardOpen(false)}
+          footer={
+            <>
+              <Button variant="outlined" onClick={() => setDiscardOpen(false)}>
+                {t('cancel')}
+              </Button>
+              <Button variant="danger" onClick={discardPrompt}>
+                {t('sessionPromptDiscard')}
+              </Button>
+            </>
+          }
+        >
+          {t('sessionPromptDiscardDescription')}
+        </Modal>
+      ) : null}
     </>
   )
 }
