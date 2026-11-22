@@ -152,7 +152,7 @@ export const en = {
   sessionSettingsUsage: 'Session usage (incl. branches)',
   sessionUsageCost: 'Estimated cost {cost}',
   sessionUsageCostHint:
-    'Estimated with Beijing-time peak/off-peak rates (holidays not excluded). Excludes file parsing/OCR/speech; refer to the official bill.',
+    'Estimated with Beijing-time peak/off-peak rates including 2026 public holidays. Excludes file parsing/OCR/speech; refer to the official bill.',
   sessionUsageCostPartial: 'Some replies lack usage or a model and are excluded.',
   sessionUsageNoDetails: 'No usage details for this session (possibly imported or legacy data).',
   sessionPromptDescription:

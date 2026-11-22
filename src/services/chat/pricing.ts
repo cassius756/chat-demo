@@ -26,14 +26,56 @@ const RATES: Record<string, ModelRates> = {
 
 const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000
 
+/** 2026 年国务院节假日安排中的放假日期（按北京时间）；周末本身已不在高峰。 */
+const CN_HOLIDAYS = new Set([
+  '2026-01-01',
+  '2026-01-02',
+  '2026-01-03',
+  '2026-02-15',
+  '2026-02-16',
+  '2026-02-17',
+  '2026-02-18',
+  '2026-02-19',
+  '2026-02-20',
+  '2026-02-21',
+  '2026-02-22',
+  '2026-02-23',
+  '2026-04-04',
+  '2026-04-05',
+  '2026-04-06',
+  '2026-05-01',
+  '2026-05-02',
+  '2026-05-03',
+  '2026-05-04',
+  '2026-05-05',
+  '2026-06-19',
+  '2026-06-20',
+  '2026-06-21',
+  '2026-09-25',
+  '2026-09-26',
+  '2026-09-27',
+  '2026-10-01',
+  '2026-10-02',
+  '2026-10-03',
+  '2026-10-04',
+  '2026-10-05',
+  '2026-10-06',
+  '2026-10-07',
+])
+
+const beijingDateKey = (date: Date) => {
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`
+}
+
 /**
- * 北京时间周一至周五 9:00–12:00、14:00–18:00 为高峰，其余为空闲。
- * 未内置中国法定节假日表：节假日按工作日计，UI 明确标注“未扣除法定节假日”。
+ * 北京时间周一至周五 9:00–12:00、14:00–18:00 为高峰，周末及 2026 年法定节假日全天为空闲。
+ * 其他年份的节假日表尚未维护，会按工作日计算。
  */
 export const isPeakTime = (timestamp: number): boolean => {
   const beijing = new Date(timestamp + BEIJING_OFFSET_MS)
   const weekday = beijing.getUTCDay()
-  if (weekday === 0 || weekday === 6) {
+  if (weekday === 0 || weekday === 6 || CN_HOLIDAYS.has(beijingDateKey(beijing))) {
     return false
   }
   const minutes = beijing.getUTCHours() * 60 + beijing.getUTCMinutes()

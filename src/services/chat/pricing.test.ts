@@ -15,6 +15,7 @@ const mondayMorning = Date.parse('2026-11-23T01:30:00Z')
 const mondayNoon = Date.parse('2026-11-23T04:30:00Z')
 const mondayEvening = Date.parse('2026-11-23T10:00:00Z')
 const sundayMorning = Date.parse('2026-11-22T02:00:00Z')
+const nationalDayMorning = Date.parse('2026-10-01T02:00:00Z')
 
 describe('isPeakTime', () => {
   it('北京时间工作日高峰时段', () => {
@@ -25,6 +26,10 @@ describe('isPeakTime', () => {
     expect(isPeakTime(mondayNoon)).toBe(false)
     expect(isPeakTime(mondayEvening)).toBe(false)
     expect(isPeakTime(sundayMorning)).toBe(false)
+  })
+
+  it('2026 法定节假日按空闲计', () => {
+    expect(isPeakTime(nationalDayMorning)).toBe(false)
   })
 })
 
