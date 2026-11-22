@@ -126,3 +126,10 @@
   color: var(--dsw-alias-label-primary-foreground);
   background-color: var(--dsw-alias-state-error-primary);
 }
+
+/* 触屏没有 hover：文档附件的删除按钮常显 */
+@media (hover: none) {
+  .remove {
+    opacity: 1;
+  }
+}

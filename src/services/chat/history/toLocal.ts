@@ -279,6 +279,15 @@ export const toLocalSession = (file: SessionFile): LocalSession => {
     createdAt: time(file.inserted_at),
     updatedAt: time(file.updated_at),
     ...buildTree(file),
+    // fork 扩展：旧归档没有这段时保持 undefined，回落默认/全局设置。
+    ...(file.session_settings
+      ? {
+          systemPrompt: file.session_settings.system_prompt ?? undefined,
+          thinking: file.session_settings.thinking ?? undefined,
+          search: file.session_settings.search ?? undefined,
+          maxOutputTokens: file.session_settings.max_output_tokens ?? undefined,
+        }
+      : {}),
   }
   const images = new Map<string, string>()
   for (const message of file.messages) {

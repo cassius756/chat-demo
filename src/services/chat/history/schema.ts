@@ -7,6 +7,7 @@ import {
   type SearchResult,
   type SessionFile,
   type SessionIndexEntry,
+  type SessionSettings,
 } from './format.js'
 
 /**
@@ -226,6 +227,23 @@ const sessionId: Read<string> = (value) => {
   return id && !/[/\\]/.test(id) && id !== '.' && id !== '..' ? id : invalid()
 }
 
+/** 可选字段缺省时按 null 处理；显式给出时沿用 nullable 的严格校验。 */
+const optionalNullable =
+  <T>(read: Read<T>): Read<T | null> =>
+  (value) =>
+    value === undefined ? null : nullable(read)(value)
+
+/** fork 扩展字段；官方归档没有，整块缺省时保持旧行为。 */
+const sessionSettings: Read<SessionSettings> = (value) => {
+  const item = record(value)
+  return {
+    system_prompt: optionalNullable(string)(item.system_prompt),
+    thinking: optionalNullable(boolean)(item.thinking),
+    search: optionalNullable(boolean)(item.search),
+    max_output_tokens: optionalNullable(count)(item.max_output_tokens),
+  }
+}
+
 /** 版本号用于校验归档格式兼容性；字段结构由各字段的校验函数保证。 */
 export const checkManifest = (value: unknown): void => {
   const version = record(value).export_format_version
@@ -259,5 +277,8 @@ export const readSessionFile: Read<SessionFile> = (value) => {
     inserted_at: time(item.inserted_at),
     updated_at: time(item.updated_at),
     messages: list(message)(item.messages),
+    ...(item.session_settings === undefined
+      ? {}
+      : { session_settings: sessionSettings(item.session_settings) }),
   }
 }

@@ -127,6 +127,13 @@
   opacity: 1;
 }
 
+/* 触屏没有 hover：编辑等消息操作常显 */
+@media (hover: none) {
+  .actions {
+    opacity: 1;
+  }
+}
+
 .editor {
   width: 100%;
   box-sizing: border-box;

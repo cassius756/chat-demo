@@ -256,6 +256,21 @@ export const toSessionFile = (original: Session, exportImage: ExportImage): Sess
     }
   })
   const current = getVisibleMessages(session).at(-1)
+  // fork 扩展：官方格式没有这个字段；全部未设置时不写，保持与官方归档一致。
+  const settings =
+    session.systemPrompt !== undefined ||
+    session.thinking !== undefined ||
+    session.search !== undefined ||
+    session.maxOutputTokens !== undefined
+      ? {
+          session_settings: {
+            system_prompt: session.systemPrompt?.trim() || null,
+            thinking: session.thinking ?? null,
+            search: session.search ?? null,
+            max_output_tokens: session.maxOutputTokens ?? null,
+          },
+        }
+      : {}
   return {
     id: session.id,
     title: session.title || null,
@@ -265,6 +280,7 @@ export const toSessionFile = (original: Session, exportImage: ExportImage): Sess
     inserted_at: iso(session.createdAt),
     updated_at: iso(session.updatedAt),
     messages,
+    ...settings,
   }
 }
 

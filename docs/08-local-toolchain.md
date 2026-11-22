@@ -231,7 +231,7 @@ pnpm android:install
 6. **pnpm store 路径**：`pnpm store path` 仍报一个不存在的 workspace 路径；实际 store 在 `C:\Users\m1381\.pnpm-store`（995MB）与 `%LOCALAPPDATA%\pnpm\store\v11`（340MB）。清理前需人工核对。
 7. **Git Bash 依赖**：本机 `pnpm` 仍全局配置 `scriptShell=C:\Git\bin\bash.exe`；新脚本已不依赖它，但其它简单脚本仍经它执行。可在本机 pnpm 配置中移除该 `scriptShell` 后再验证一遍。
 8. **CI 未在远端跑过**：本次只做了本地等价验证；首次 push 后需看 Actions 结果。
-9. **07 的数据层 P1 未动**：崩溃丢正文、归档丢会话设置、上游 v0.1.3 大图修复、孤儿 `read_link`、触屏操作可见性仍按 07 的清单处理，不属于本次工具链修复。
+9. **07 的数据层 P1 当时未动**：崩溃丢正文、归档丢会话设置、上游 v0.1.3 大图修复、孤儿 `read_link`、触屏操作可见性当时不属于本次工具链修复；已于 2026-11-22 后续会话实施，见 [09-data-layer-p1.md](09-data-layer-p1.md)。
 
 ---
 

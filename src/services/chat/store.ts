@@ -3,7 +3,13 @@ import { createId } from '../../utils/id.js'
 import { ApiError, streamMessage } from '../api/client.js'
 import type { ChatModel, CreateMessageRequest } from '../api/types.js'
 import { extractFileIds, getFileErrorCode, isRetryableApiError } from '../api/errors.js'
-import { cancelUpload, describeUploadError, uploadAttachment, useUploads } from '../attachments.js'
+import {
+  cancelUpload,
+  checkImageFileIds,
+  describeUploadError,
+  uploadAttachment,
+  useUploads,
+} from '../attachments.js'
 import { useSettings } from '../settings.js'
 import { appendBranch, getVisibleMessages, normalizeSession, selectVersion } from './branches.js'
 import * as db from './db.js'
@@ -44,6 +50,8 @@ const SAFETY_CHECK = { level: 'high' } as const
 const FILE_RETRY_LIMIT = 2
 /** 退避基数，第 n 次重试等待 2^n 倍；连续失败达到上限就放弃，把原始报错展示出来 */
 const FILE_RETRY_BASE_DELAY = 1000
+/** 流式期间把未完成回复落盘的间隔；进程被杀时最多丢失这个窗口内的正文 */
+const STREAM_PERSIST_INTERVAL = 2000
 
 /** 阅读链接始终开启，智能搜索开关控制是否另行声明搜索工具（含边想边搜）。 */
 const serverTools = (search: boolean): CreateMessageRequest['tools'] => {
@@ -112,6 +120,8 @@ const pendingFiles = new Map<string, db.StoredFile[]>()
 const deletingSessions = new Set<string>()
 const deletionTasks = new Set<Promise<boolean>>()
 const streamFlushes = new Map<string, () => void>()
+/** 已发出的保存事务；替换历史或删除会话前必须等它们落定，避免旧快照写回 */
+const saveTasks = new Set<Promise<void>>()
 let accessSequence = 0
 let historyEpoch = 0
 let initTask: Promise<void> | undefined
@@ -186,9 +196,14 @@ const persist = (sessionId: string) => {
     if (deletingSessions.has(sessionId)) {
       return
     }
+    // 导入替换期间不写正式存储：旧会话会在提交前被清空，写回只会留下幽灵记录。
+    // 仍登记为未保存，导入失败后由 retrySaveSessions 补写。
+    if (get().importingHistory) {
+      return
+    }
     const epoch = historyEpoch
     const files = pendingFiles.get(sessionId)
-    void db
+    const task = db
       .saveSession(session, files)
       .then(() => {
         if (epoch !== historyEpoch || !getSession(sessionId)) {
@@ -215,6 +230,8 @@ const persist = (sessionId: string) => {
           }))
         }
       })
+    saveTasks.add(task)
+    void task.finally(() => saveTasks.delete(task))
   }
 }
 
@@ -385,6 +402,9 @@ const waitForIdle = (sessionId?: string) =>
     })
   })
 
+/** 等已发出的保存事务结束；替换历史前旧快照必须先落定 */
+const waitForSaves = () => Promise.allSettled([...saveTasks])
+
 /**
  * 替换历史对话：先写入暂存，成功后原子替换旧记录；写入为空即删除全部会话与附件。
  * 期间停止生成并禁止修改会话；失败时清除暂存，保留原有记录。
@@ -404,6 +424,7 @@ export const replaceHistory = async (write: () => Promise<void>): Promise<number
     initTask = undefined
     sessionLoads.clear()
     await waitForIdle()
+    await waitForSaves()
     await db.clearStaging()
     let summaries: SessionSummary[]
     try {
@@ -538,6 +559,7 @@ const removeSessionData = async (id: string): Promise<boolean> => {
     getStreamController(id)?.abort()
     // 等本会话的流收尾，避免删除之后又被收尾保存写回来。
     await waitForIdle(id)
+    await waitForSaves()
     if (epoch !== historyEpoch) {
       return false
     }
@@ -634,6 +656,8 @@ export const sendMessage = (targetSessionId: string | null) => {
     files: files.map(({ id, serverId, name, size, isImage, mimeType }) => ({
       id,
       serverId,
+      // 草稿附件已上传成功，图片在上传前检查过长边，超限的已缩小。
+      imageSizeChecked: isImage,
       name,
       size,
       isImage,
@@ -794,8 +818,11 @@ export const retryUpload = (sessionId: string, messageId: string) => {
 
 type Request = { history: Message[]; question: UserMessage; prefix?: AssistantMessage }
 
-/** 把补传得到的 serverId 写回会话里所有引用同一附件的消息（编辑、重新生成会共用附件） */
-const saveServerIds = (sessionId: string, serverIds: Map<string, string>) => {
+/**
+ * 将 serverId 写回所有引用同一附件的消息。传入 null 会清除超限旧图的 ID，触发补传。
+ * 尺寸标记随有效 ID 保存，因为本地保留的是原图，刷新后可以直接复用已检查的上传副本。
+ */
+const saveServerIds = (sessionId: string, serverIds: ReadonlyMap<string, string | null>) => {
   if (serverIds.size === 0) {
     return
   }
@@ -805,9 +832,12 @@ const saveServerIds = (sessionId: string, serverIds: Map<string, string>) => {
       message.role === 'user' && message.files.some((file) => serverIds.has(file.id))
         ? {
             ...message,
-            files: message.files.map((file) =>
-              serverIds.has(file.id) ? { ...file, serverId: serverIds.get(file.id) ?? null } : file
-            ),
+            files: message.files.map((file) => {
+              const serverId = serverIds.get(file.id)
+              return serverId === undefined
+                ? file
+                : { ...file, serverId, imageSizeChecked: file.isImage && serverId !== null }
+            }),
           }
         : message
     ),
@@ -867,6 +897,16 @@ const prepareFiles = async (sessionId: string, request: Request, signal: AbortSi
   const aborted = new Promise<never>((_, reject) => {
     signal.addEventListener('abort', () => reject(signal.reason), { once: true })
   })
+  // 旧图片超限时先清除 ID，交给下方已有的附件补传流程重新上传缩放后的副本。
+  const files = [
+    ...request.question.files,
+    ...getContextRounds(request.history).flatMap(([user]) => user.files),
+  ]
+  const checked = await Promise.race([checkImageFileIds(files, signal), aborted])
+  if (checked.size > 0) {
+    saveServerIds(sessionId, checked)
+    request = refreshRequest(sessionId, request)
+  }
   const uploads = Promise.allSettled(
     request.question.files.map(async (file) => {
       const serverId = await ensureServerId(apiKey, file)
@@ -1010,6 +1050,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
   set((state) => ({ streaming: { ...state.streaming, [sessionId]: controller } }))
   let reply = initial
   let frame = 0
+  let lastPersistAt = Date.now()
   const flush = () => {
     cancelAnimationFrame(frame)
     frame = 0
@@ -1072,7 +1113,13 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             updateSession(sessionId, (session) => (session.title ? session : { ...session, title }))
             titleRequests.delete(controller)
           }
-          reply = applyEvent(reply, event, Date.now(), blockIndexes)
+          const now = Date.now()
+          reply = applyEvent(reply, event, now, blockIndexes)
+          // 按固定间隔落盘进行中的回复；rAF 只负责界面，不能让崩溃丢掉整轮内容。
+          if (now - lastPersistAt >= STREAM_PERSIST_INTERVAL) {
+            lastPersistAt = now
+            persist(sessionId)
+          }
           if (document.visibilityState === 'hidden') {
             flush()
           } else {

@@ -24,6 +24,17 @@ export type SessionIndexEntry = {
   updated_at: Iso8601Utc
 }
 
+/**
+ * fork 扩展：会话级设置，官方归档没有这个字段。
+ * null 表示未设置，导入端回落到默认/全局；整块缺省表示旧归档，同样回落。
+ */
+export type SessionSettings = {
+  system_prompt: string | null
+  thinking: boolean | null
+  search: boolean | null
+  max_output_tokens: number | null
+}
+
 /** chat_sessions/{session_id}.json */
 export type SessionFile = {
   id: string
@@ -35,6 +46,8 @@ export type SessionFile = {
   updated_at: Iso8601Utc
   /** 消息树，分支靠 parent_id */
   messages: ChatMessage[]
+  /** 可选扩展；缺省时保持旧归档的行为（不恢复会话设置）。 */
+  session_settings?: SessionSettings
 }
 
 export type ChatRole = 'USER' | 'ASSISTANT'

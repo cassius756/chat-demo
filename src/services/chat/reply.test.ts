@@ -380,6 +380,61 @@ describe('toRequestMessages', () => {
     expect(assistant?.content).toEqual([{ type: 'text', text: '回答' }])
   })
 
+  it('孤立的 read_link 调用或结果都不回传，避免破坏配对的请求上下文', () => {
+    const callOnly = doneReply([
+      readLinkTool('srvtoolu_rl_6_56'),
+      { type: 'text', text: '回答' },
+    ])
+    const callMessages = toRequestMessages(
+      [user({ id: 'q0' }), callOnly],
+      user({ content: '下一问' })
+    )
+    expect(callMessages.find((m) => m.role === 'assistant')?.content).toEqual([
+      { type: 'text', text: '回答' },
+    ])
+
+    const resultOnly = doneReply([
+      readLinkResult('srvtoolu_rl_7_78', 'sig-orphan'),
+      { type: 'text', text: '回答' },
+    ])
+    const resultMessages = toRequestMessages(
+      [user({ id: 'q0' }), resultOnly],
+      user({ content: '下一问' })
+    )
+    expect(resultMessages.find((m) => m.role === 'assistant')?.content).toEqual([
+      { type: 'text', text: '回答' },
+    ])
+  })
+
+  it('失败的 read_link 结果仍与调用成对回传', () => {
+    const failedResult = {
+      type: 'web_fetch_tool_result' as const,
+      tool_use_id: 'srvtoolu_rl_8_90',
+      kind: 'read_link' as const,
+      content: { type: 'web_fetch_tool_result_error' as const, error_code: 'unavailable' as const },
+    }
+    const historyReply = doneReply([
+      readLinkTool('srvtoolu_rl_8_90'),
+      failedResult,
+      { type: 'text', text: '回答' },
+    ])
+    const messages = toRequestMessages(
+      [user({ id: 'q0' }), historyReply],
+      user({ content: '下一问' })
+    )
+    expect(messages.find((m) => m.role === 'assistant')?.content).toEqual([
+      {
+        type: 'server_tool_use',
+        id: 'srvtoolu_rl_8_90',
+        name: 'deepseek_read_url',
+        input: { action: 'read_link', url: 'https://example.com' },
+        kind: 'read_link',
+      },
+      failedResult,
+      { type: 'text', text: '回答' },
+    ])
+  })
+
   it('latest_reminder 只在首次出现或变化时插入', () => {
     const r1 = { ...doneReply([{ type: 'text', text: 'A' }]), latestReminder: 'snap-1' }
     const r2 = { ...doneReply([{ type: 'text', text: 'B' }]), latestReminder: 'snap-1' }

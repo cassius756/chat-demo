@@ -106,6 +106,13 @@
   opacity: 1;
 }
 
+/* 触屏没有 hover：消息操作必须常显，否则旧回复的复制/朗读/重新生成没有入口 */
+@media (hover: none) {
+  .actions {
+    opacity: 1;
+  }
+}
+
 .continueButton {
   margin-left: auto;
 }

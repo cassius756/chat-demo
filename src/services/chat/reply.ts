@@ -225,17 +225,34 @@ const toAssistantParam = (
   thinking = false
 ): Extract<MessageParam, { role: 'assistant' }> => {
   const content: AssistantBlockParam[] = []
-  // 成功阅读的网页靠签名恢复正文；缺少有效签名时，调用与结果都不回传。
-  const unsignedReadLinks = new Set(
-    blocks.flatMap((block) =>
-      block.type === 'web_fetch_tool_result' &&
-      block.kind === 'read_link' &&
-      block.content.type === 'web_fetch_result' &&
-      !block.signature?.trim()
-        ? [block.tool_use_id]
-        : []
-    )
-  )
+  // 阅读链接的调用与结果必须成对回传：成功结果靠签名恢复正文；
+  // 缺签名、孤立调用或孤立结果都不回传，避免服务端因配对不完整拒绝整段上下文。
+  const readLinkCalls = new Set<string>()
+  const readLinkResults = new Map<
+    string,
+    Extract<ReplyBlock, { type: 'web_fetch_tool_result' }>
+  >()
+  for (const block of blocks) {
+    if (block.type === 'server_tool_use' && block.kind === 'read_link') {
+      readLinkCalls.add(block.id)
+    } else if (block.type === 'web_fetch_tool_result' && block.kind === 'read_link') {
+      readLinkResults.set(block.tool_use_id, block)
+    }
+  }
+  const unusableReadLinks = new Set<string>()
+  for (const [id, result] of readLinkResults) {
+    if (
+      !readLinkCalls.has(id) ||
+      (result.content.type === 'web_fetch_result' && !result.signature?.trim())
+    ) {
+      unusableReadLinks.add(id)
+    }
+  }
+  for (const id of readLinkCalls) {
+    if (!readLinkResults.has(id)) {
+      unusableReadLinks.add(id)
+    }
+  }
   /** 正在拼接的文本块；遇到任何非文本块（含不回传的思考块）就结束 */
   let text: TextBlockParam | null = null
   for (const block of blocks) {
@@ -264,14 +281,14 @@ const toAssistantParam = (
     } else if (
       block.type === 'server_tool_use' &&
       block.kind === 'read_link' &&
-      !unsignedReadLinks.has(block.id)
+      !unusableReadLinks.has(block.id)
     ) {
       const { type, id, name, input, kind } = block
       content.push({ type, id, name, input, kind })
     } else if (
       block.type === 'web_fetch_tool_result' &&
       block.kind === 'read_link' &&
-      !unsignedReadLinks.has(block.tool_use_id)
+      !unusableReadLinks.has(block.tool_use_id)
     ) {
       content.push(block)
     }

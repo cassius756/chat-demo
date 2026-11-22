@@ -59,6 +59,10 @@ const session: Session = {
   title: '导入导出',
   createdAt: question.createdAt,
   updatedAt: answer.createdAt,
+  systemPrompt: '你是测试助手',
+  thinking: true,
+  search: false,
+  maxOutputTokens: 4096,
   messages: [question, answer],
 }
 
@@ -111,5 +115,28 @@ describe('导出 → 导入往返', () => {
   it('导出会话满足 schema 校验（再导入不抛错即通过）', () => {
     // toLocalSession 内部走 schema 校验，能构造出合法 session 说明导出格式自洽
     expect(imported.session.id).toBe('s1')
+  })
+
+  it('会话级设置随归档往返', () => {
+    expect(imported.session).toMatchObject({
+      systemPrompt: '你是测试助手',
+      thinking: true,
+      search: false,
+      maxOutputTokens: 4096,
+    })
+  })
+
+  it('全部未设置时不写扩展字段，保持官方归档形状', () => {
+    const plain = toSessionFile(
+      {
+        ...session,
+        systemPrompt: undefined,
+        thinking: undefined,
+        search: undefined,
+        maxOutputTokens: undefined,
+      },
+      () => null
+    )
+    expect(plain.session_settings).toBeUndefined()
   })
 })

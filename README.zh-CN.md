@@ -39,7 +39,7 @@ pnpm build
 
 API Key 和设置保存在浏览器 localStorage，会话及附件原件保存在 IndexedDB，本地数据按浏览器用户配置和站点源（origin）隔离。发送对话、上传附件和使用语音功能时，相应内容会提交给配置的 API 服务。
 
-设置中的历史导入导出使用 ZIP 格式。导入会在确认并校验成功后替换全部本地会话和附件；导出包含会话与本地可用的图片原件，不包含 API Key、设置或非图片附件原件。格式与保留范围见[历史导入导出](src/services/chat/history/README.md)。
+设置中的历史导入导出使用 ZIP 格式。导入会在确认并校验成功后替换全部本地会话和附件；导出包含会话与本地可用的图片原件，不包含 API Key、全局设置或非图片附件原件。会话级设置（系统提示词、thinking/search 覆盖、max output tokens）作为可选扩展随会话保存。格式与保留范围见[历史导入导出](src/services/chat/history/README.md)。
 
 设置 → 数据管理 → 删除所有对话，会在确认后清空全部本地会话、附件原件和未发送的草稿，停止正在生成的回复并回到新对话。API Key 和其他设置保留，已上传到 API 服务的文件不受影响。
 
@@ -52,6 +52,8 @@ API Key 和设置保存在浏览器 localStorage，会话及附件原件保存�
 | `pnpm type`   | TypeScript 类型检查 |
 | `pnpm lint`   | oxlint 检查         |
 | `pnpm format` | oxfmt 格式化        |
+
+Windows 下 `pnpm build` 与 Android 脚本可在 PowerShell、cmd 和 Git Bash 中运行：它们由 Node 脚本实现，不依赖 POSIX shell。可用 `pnpm check:env` 检查 Node、JDK、Android SDK 与 adb。
 
 [rspack.config.ts](rspack.config.ts) 默认连接 `https://api.deepseek.com`。`createConfig({ apiOrigin, devServer })` 支持自定义 API 地址和开发服务器代理。
 
