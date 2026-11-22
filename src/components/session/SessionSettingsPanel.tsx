@@ -168,7 +168,12 @@ export const SessionSettingsPanel = ({ session }: { session?: Session }) => {
       <div
         ref={maskRef}
         className={clsx(styles.mask, open && !dragging && styles.maskOpen)}
-        onMouseDown={(event) => event.target === event.currentTarget && requestClose()}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) {
+            requestClose()
+          }
+        }}
+        onPointerDownCapture={onDrawerPointerDown}
       />
       <div
         ref={panelRef}
@@ -177,7 +182,7 @@ export const SessionSettingsPanel = ({ session }: { session?: Session }) => {
         aria-modal="true"
         aria-hidden={!open}
         aria-labelledby={titleId}
-        onPointerDown={onDrawerPointerDown}
+        onPointerDownCapture={onDrawerPointerDown}
       >
         <div className={styles.header}>
           <div id={titleId} className={styles.title}>

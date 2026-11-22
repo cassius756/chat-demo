@@ -7,6 +7,7 @@
   backdrop-filter: blur(8px);
   opacity: 0;
   pointer-events: none;
+  touch-action: pan-y;
   transition: opacity var(--ds-duration-drawer) var(--ds-ease-sheet);
 
   [data-ds-dark-theme] & {

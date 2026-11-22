@@ -216,11 +216,12 @@ export const MobileSider = () => {
         ref={maskRef}
         className={clsx(styles.drawerMask, open && !dragging && styles.drawerMaskOpen)}
         onClick={closeMobileSider}
+        onPointerDownCapture={onDrawerPointerDown}
       />
       <div
         ref={drawerRef}
         className={clsx(styles.drawer, open && styles.drawerOpen, dragging && styles.noTransition)}
-        onPointerDown={onDrawerPointerDown}
+        onPointerDownCapture={onDrawerPointerDown}
       >
         <Sider mobile />
       </div>

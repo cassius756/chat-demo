@@ -72,6 +72,7 @@ export const Modal = ({
   return createPortal(
     <div
       className={styles.overlay}
+      data-modal-overlay
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <div

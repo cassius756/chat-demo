@@ -170,13 +170,33 @@
 
 真机验证：`海盗船长文言答一` 会话显示输入 1,051 / 输出 167 / 缓存 0，估算费用 **¥0.0017**（该回答为周末请求，按空闲价；结果与本地面板一致）。
 
+### 4.12 侧栏手势修复（2026-11-22）
+
+真机复现出四个独立问题，均已在 [useEdgeDrawer.ts](../src/components/sider/useEdgeDrawer.ts) / [drawerGesture.ts](../src/components/sider/drawerGesture.ts) 处理：
+
+1. **有消息的会话里左缘拉不出**：消息列表是可滚动区域，`usePreventPageScroll` 不会对可滚动目标 `preventDefault`；WebView 把边缘横滑判成原生横滚后发出 `pointercancel`，后续 `pointermove/up` 全部丢失（新对话主页没有滚动容器，所以能拉出）。现在手势开始后挂一个非被动 `touchmove` 捕获监听，命中横向意图即 `preventDefault` 并锁存到本次触摸结束；`pointercancel` 不再出现。
+2. **打开后反向拖拽方向相反**：关闭拖拽把“朝关闭方向滑过的距离”直接当成 `out`（已拉出距离），`trackOut(0)` 会把抽屉瞬间移到 `-width`，然后越拖越往回收；遮罩/阴影也同步闪没。现在关闭拖拽用 `closeDragOut(distance, width)` 把 `out` 从 `width` 递减到 0，与打开拖拽共用 `(out - width) * openSign` 的几何公式。
+3. **从会话项“更多”按钮开始拖拽无法关闭**：`SessionItem` 的 `.action` 对 `pointerdown` 做了 `stopPropagation`，面板上的冒泡监听收不到。现在关闭手势挂在 `onPointerDownCapture`，子元素停止冒泡不再影响；抽屉遮罩与会话设置遮罩也接入同一手势。打开手势的 window 监听同步改为捕获阶段，边缘落在会 `stopPropagation` 的元素上同样能拉出。
+4. **拖拽松手被当成点击**：在会话项/按钮上滑完抬手可能触发原按钮或遮罩点击。现在只要本次手势已接管，松手后 400ms 内吞掉一次派生 `click`；`setPointerCapture` 也加了 try/catch，避免个别 WebView 抛错中断跟手。
+
+顺带修正：`GHOST_GUARD` 不再用宽泛的 `[class*="overlay-"]`（会误伤文件卡片），改为 Modal 遮罩显式标记 `data-modal-overlay`；非主指针（第二根手指）不启动手势；手势进行中组件卸载时清掉根元素上的内联位移。
+
+真机验证（`adb shell input swipe` 真手势，CDP 记录 pointer 事件）：
+
+- 有消息的会话左缘滑动：`pointerdown → pointermove… → pointerup`，无 `pointercancel`，抽屉跟手拉出；
+- 抽屉打开后向左滑：抽屉从 `0` 连续移动到 `-300px`，主内容从 `+300px` 回到 `0`，遮罩由 1 降到 0；
+- 从“更多”按钮上开始向左滑、从遮罩上向左滑均能关闭；
+- 右缘拉出与会话设置面板反向滑动使用同一套镜像逻辑。
+
+测试：`drawerGesture.test.ts` 新增拖拽几何/边缘接管用例；总计 **122/17 文件**。
+
 ---
 
 ## 五、验证
 
 - `tsc` 0 错误；
-- vitest **104/104**（15 文件）；
-- oxlint **0/0**（157 文件）；
+- vitest **122/122**（17 文件）；
+- oxlint **0/0**（160 文件）；
 - 生产构建成功；
 - Android debug APK 构建成功（6.19MB），已安装到设备；
 - 真机截图：浅色导航栏白底深色图标；深色导航栏深底浅色图标；首页品牌标记 + 动态问候；输入为空时无发送箭头，输入文字后发送箭头出现；消息操作图标明显增大；抽屉搜索可过滤 `OK` 两条会话并显示清除按钮；系统强制横屏时应用仍保持竖屏；页内 `#boot-splash` 已在首帧后移除，`page-enter` 动画为 0.2s；抽屉/设置返回后仍在应用内；左右侧栏均 300dp，主内容同步推挤。
