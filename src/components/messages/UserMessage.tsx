@@ -149,6 +149,7 @@ export const UserMessage = memo(function UserMessage({
             <div className={clsx(styles.actions, isLast && styles.alwaysShow)}>
               {message.content ? <CopyButton text={message.content} /> : null}
               <IconButton
+                size="m"
                 icon={<IconEditOutline16 />}
                 tooltip={t('editMessage')}
                 tooltipPlacement="bottom"

@@ -1,16 +1,16 @@
-/* 遮罩：与抽屉遮罩同语言（rgba + blur） */
+/* 遮罩：与抽屉遮罩同语言（浅色轻蒙层 + 强模糊） */
 .mask {
   position: absolute;
   inset: 0;
   z-index: 849;
-  background-color: rgba(0, 0, 0, 0.36);
-  backdrop-filter: blur(2px);
+  background-color: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(8px);
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--ds-duration-modal) var(--ds-ease-sheet);
+  transition: opacity var(--ds-duration-drawer) var(--ds-ease-sheet);
 
   [data-ds-dark-theme] & {
-    background-color: rgba(0, 0, 0, 0.5);
+    background-color: rgba(0, 0, 0, 0.35);
   }
 }
 
@@ -29,12 +29,13 @@
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  width: 400px;
+  width: var(--ds-panel-width);
   background-color: var(--dsw-specific-sidebar-fill);
   color: var(--dsw-alias-label-primary);
   transform: translateX(100%);
-  transition: transform var(--ds-duration-modal) var(--ds-ease-sheet);
+  transition: transform var(--ds-duration-drawer) var(--ds-ease-sheet);
   touch-action: pan-y;
+  will-change: transform;
 }
 
 .panelOpen {
@@ -55,9 +56,9 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  box-shadow: -16px 0 40px rgba(0, 0, 0, 0.25);
+  box-shadow: -8px 0 28px rgba(0, 0, 0, 0.12);
   opacity: var(--panel-shadow, 0);
-  transition: opacity var(--ds-duration-modal) var(--ds-ease-sheet);
+  transition: opacity var(--ds-duration-drawer) var(--ds-ease-sheet);
 }
 
 .panelOpen::after {
@@ -185,7 +186,7 @@
 @media not all and (min-width: 768px) {
   /* 与左侧抽屉同形态：窄面板 + 遮罩 + 主内容后退 */
   .panel {
-    width: 300px;
+    width: var(--ds-panel-width);
     max-width: calc(100vw - 48px);
   }
 

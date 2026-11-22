@@ -15,6 +15,10 @@ import {
   exportHistory,
   importHistory,
 } from '../../services/chat/backup.js'
+import {
+  canNativeExport,
+  shareNativeArchive,
+} from '../../services/chat/history/nativeExport.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { useChatStore } from '../../services/chat/store.js'
 import { regionCodes, getRegionName, provinces } from '../../services/location.js'
@@ -516,6 +520,20 @@ const ImportHistory = ({
   )
 }
 
+/** 桌面浏览器：用 blob URL + 临时 anchor 下载；挂到 body 上兼容 Safari/WebView 的旧实现 */
+const downloadArchive = (blob: Blob, name: string) => {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name
+  link.rel = 'noopener'
+  link.style.display = 'none'
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}
+
 /** 将全部会话及图片导出为 ZIP 文件并下载 */
 const ExportHistory = ({ disabled }: { disabled: boolean }) => {
   const t = useTranslate()
@@ -528,12 +546,12 @@ const ExportHistory = ({ disabled }: { disabled: boolean }) => {
     setStatus(null)
     try {
       const { name, blob } = await exportHistory()
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = name
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(url), 10_000)
+      // Android WebView 不支持 blob 下载，交给原生桥写入缓存并弹系统分享。
+      if (canNativeExport()) {
+        await shareNativeArchive(blob, name)
+      } else {
+        downloadArchive(blob, name)
+      }
     } catch (error) {
       setStatus(errorStatus('historyExportFailed', error))
     } finally {

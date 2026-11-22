@@ -8,6 +8,7 @@ import { IconButton } from '../base/IconButton.js'
 import { Menu } from '../base/Menu.js'
 import { closeMobileSider } from './mobileSiderState.js'
 import { rippleOnPointerDown } from '../../utils/ripple.js'
+import { hapticTap } from '../../utils/haptics.js'
 import { useChatStore } from '../../services/chat/store.js'
 import styles from './SessionItem.module.css'
 
@@ -56,6 +57,7 @@ export const SessionItem = memo(function SessionItem({
       className={clsx(styles.item, active && styles.active)}
       onPointerDown={rippleOnPointerDown}
       onClick={() => {
+        hapticTap()
         selectSession(session.id)
         closeMobileSider()
       }}

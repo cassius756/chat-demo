@@ -34,6 +34,75 @@
   color: var(--dsw-alias-brand-primary);
 }
 
+.search {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 40px;
+  margin-bottom: 10px;
+  padding: 0 10px;
+  border-radius: var(--ds-radius-pill);
+  background-color: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.searchIcon {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: none;
+  font: inherit;
+  font-size: var(--ds-font-size-m);
+  color: var(--dsw-alias-label-primary);
+
+  &::placeholder {
+    color: var(--dsw-alias-label-tertiary);
+  }
+}
+
+.searchClear {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--dsw-alias-label-tertiary);
+  cursor: pointer;
+
+  &:active {
+    background-color: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+.searchClear::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+}
+
+.empty {
+  padding: 24px 10px;
+  font-size: var(--ds-font-size-m);
+  line-height: 1.375rem;
+  color: var(--dsw-alias-label-tertiary);
+  text-align: center;
+}
+
 .newChat {
   position: relative;
   display: flex;
@@ -201,22 +270,21 @@
   z-index: 800;
   /* 常驻挂载：关闭时移出屏幕，开合走 transform 过渡；拖拽时由内联样式接管 */
   transform: translateX(-100%);
-  transition: transform var(--ds-duration-modal) var(--ds-ease-sheet);
+  transition: transform var(--ds-duration-drawer) var(--ds-ease-sheet);
   /* 横向手势归拖拽、纵向滚动归列表 */
   touch-action: pan-y;
+  will-change: transform;
 }
 
-/* Telegram 式抽屉投影：开启后右缘压出软阴影。画在伪元素上由 opacity 驱动——
-   常驻挂载下阴影直接写在 .drawer 上会在关闭态渗到主内容左缘（约 56px 暗条）。
-   拖拽时 TSX 以 --drawer-shadow 内联变量接管（与位移同步），松手回落到类规则 */
+/* 官方 DeepSeek 式：抽屉本体轻投影，主内容在下方被推挤并模糊 */
 .drawer::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  box-shadow: 16px 0 40px rgba(0, 0, 0, 0.25);
+  box-shadow: 8px 0 28px rgba(0, 0, 0, 0.12);
   opacity: var(--drawer-shadow, 0);
-  transition: opacity var(--ds-duration-modal) var(--ds-ease-sheet);
+  transition: opacity var(--ds-duration-drawer) var(--ds-ease-sheet);
 }
 
 .drawerOpen {
@@ -239,14 +307,14 @@
   position: absolute;
   inset: 0;
   z-index: 799;
-  background-color: rgba(0, 0, 0, 0.36);
-  backdrop-filter: blur(2px);
+  background-color: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(8px);
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--ds-duration-modal) var(--ds-ease-sheet);
+  transition: opacity var(--ds-duration-drawer) var(--ds-ease-sheet);
 
   [data-ds-dark-theme] & {
-    background-color: rgba(0, 0, 0, 0.5);
+    background-color: rgba(0, 0, 0, 0.35);
   }
 }
 
@@ -256,8 +324,13 @@
 }
 
 .mobile {
-  width: 300px;
+  width: var(--ds-drawer-width);
   max-width: calc(100vw - 48px);
+
+  .search {
+    height: 44px;
+    margin-bottom: 12px;
+  }
 
   .listWrap {
     margin-top: 16px;

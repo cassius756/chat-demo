@@ -28,6 +28,25 @@ const syncPageBackground = () => {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', backgroundColor)
 }
 
+/** Android 原生壳：由网页主题驱动系统栏背景与图标深浅 */
+type NativeSystemBars = {
+  apply(statusColor: string, lightStatus: boolean, navColor: string, lightNav: boolean): void
+}
+
+const nativeSystemBars = (): NativeSystemBars | undefined =>
+  typeof window === 'undefined'
+    ? undefined
+    : (window as unknown as { SystemBarsTheme?: NativeSystemBars }).SystemBarsTheme
+
+const applyNativeSystemBars = (theme: Theme) => {
+  const bridge = nativeSystemBars()
+  if (!bridge) {
+    return
+  }
+  const background = theme === 'dark' ? '#151517' : '#FFFFFF'
+  bridge.apply(background, theme === 'light', background, theme === 'light')
+}
+
 /** 同步页面主题、根画布背景和支持 theme-color 的浏览器栏。 */
 const applyTheme = (theme: Theme) => {
   const body = document.body
@@ -41,6 +60,7 @@ const applyTheme = (theme: Theme) => {
     body.removeAttribute('data-ds-dark-theme')
   }
   document.documentElement.style.colorScheme = theme
+  applyNativeSystemBars(theme)
   // 首次背景色同步在样式表加载完成后执行，适配 WebKit 的 defer 脚本执行顺序。
   if (document.readyState === 'complete') {
     syncPageBackground()
@@ -63,9 +83,21 @@ const syncTheme = () => {
 /** 首屏渲染前同步应用一次，之后随主题设置与系统深浅色变化更新 */
 export const setupTheme = () => {
   syncTheme()
-  if (document.readyState !== 'complete') {
-    window.addEventListener('load', syncPageBackground, { once: true })
+  const syncBarsOnLoad = () => {
+    syncPageBackground()
+    if (appliedTheme) {
+      applyNativeSystemBars(appliedTheme)
+    }
   }
+  if (document.readyState !== 'complete') {
+    window.addEventListener('load', syncBarsOnLoad, { once: true })
+  }
+  // 旋转/分屏后 Capacitor 可能重置系统栏样式，重新应用一次
+  window.addEventListener('resize', () => {
+    if (appliedTheme) {
+      applyNativeSystemBars(appliedTheme)
+    }
+  })
   query.addEventListener('change', syncTheme)
   useSettings.subscribe(syncTheme)
 }

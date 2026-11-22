@@ -36,6 +36,10 @@ body {
   --ds-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ds-duration-entering: 210ms;
   --ds-duration-modal: 240ms;
+  /* 侧边抽屉：官方 DeepSeek 式整块推挤，主内容不缩放 */
+  --ds-duration-drawer: 280ms;
+  --ds-drawer-width: 240px;
+  --ds-panel-width: 300px;
 
   --ds-font-family-code:
     Menlo, Monaco, Consolas, 'Cascadia Mono', 'Ubuntu Mono', 'DejaVu Sans Mono', 'Liberation Mono',

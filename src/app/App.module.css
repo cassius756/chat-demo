@@ -12,32 +12,19 @@
   flex-direction: column;
   flex: 1;
   min-width: 0;
-  transition:
-    transform var(--ds-duration-modal) var(--ds-ease-sheet),
-    border-radius var(--ds-duration-modal) var(--ds-ease-sheet),
-    box-shadow var(--ds-duration-modal) var(--ds-ease-sheet);
+  transform: translateX(calc(var(--drawer-drag, 0px) + var(--panel-drag, 0px) + var(--main-push, 0px)));
+  will-change: transform;
+  transition: transform var(--main-transition, var(--ds-duration-drawer)) var(--ds-ease-sheet);
 }
 
-/* 移动端抽屉打开：主内容后退缩小加圆角，Telegram 式分层 */
+/* 移动端抽屉打开：主内容整体右移让位，官方 DeepSeek 式推挤；不缩放、不加圆角 */
 .mainRecede {
-  transform: translateX(20%) scale(0.94);
-  transform-origin: left center;
-  border-radius: 20px;
-  overflow: hidden;
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.04),
-    0 24px 48px rgba(0, 0, 0, 0.18);
+  --main-push: var(--ds-drawer-width);
 }
 
-/* 移动端会话设置面板打开：与抽屉镜像，主内容向左后退让位 */
+/* 移动端会话设置面板打开：与左抽屉镜像，主内容左移 */
 .mainPush {
-  transform: translateX(-20%) scale(0.94);
-  transform-origin: right center;
-  border-radius: 20px;
-  overflow: hidden;
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.04),
-    0 24px 48px rgba(0, 0, 0, 0.18);
+  --main-push: calc(-1 * var(--ds-panel-width));
 }
 
 .content {

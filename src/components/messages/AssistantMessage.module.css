@@ -97,9 +97,26 @@
 .actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   opacity: 0;
   transition: opacity var(--ds-transition-duration) var(--ds-ease-in-out);
+
+  button {
+    position: relative;
+  }
+
+  /* 34px 视觉尺寸外扩到 48px 有效点击区 */
+  button::before {
+    content: '';
+    position: absolute;
+    inset: -7px;
+    border-radius: 50%;
+  }
+
+  button svg {
+    width: 20px;
+    height: 20px;
+  }
 }
 
 .alwaysShow {

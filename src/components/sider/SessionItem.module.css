@@ -83,6 +83,18 @@
   display: none;
   flex-shrink: 0;
   margin-left: 4px;
+
+  button {
+    position: relative;
+  }
+
+  /* 28px 视觉按钮外扩到 48px 点击区 */
+  button::before {
+    content: '';
+    position: absolute;
+    inset: -10px;
+    border-radius: 50%;
+  }
 }
 
 .renameInput {

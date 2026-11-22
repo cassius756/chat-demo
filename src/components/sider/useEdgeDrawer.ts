@@ -72,14 +72,16 @@ const claimAxis = (
   return !(needOpenDir && dx * openSign <= 0)
 }
 
-/** 面板拖拽的 DOM 副作用：跟手位移/阴影/遮罩 + 松手清内联 */
+/** 面板拖拽的 DOM 副作用：跟手位移/阴影/遮罩 + 主内容同步推挤 + 松手清内联 */
 const makeDragStyles = (
   openSign: number,
+  startingOpen: boolean,
+  dragVar: '--drawer-drag' | '--panel-drag',
   shadowVar: string,
   drawerRef: RefObject<HTMLDivElement | null>,
   maskRef: RefObject<HTMLDivElement | null>
 ) => ({
-  /** 把「已拉出距离」写进面板位移、阴影与遮罩 */
+  /** 把「已拉出距离」写进面板位移、阴影、遮罩与主内容位移 */
   trackOut: (out: number, width: number) => {
     const drawer = drawerRef.current
     if (!drawer) {
@@ -91,6 +93,10 @@ const makeDragStyles = (
     if (maskRef.current) {
       maskRef.current.style.opacity = String(progress)
     }
+    // 已打开时主内容类已给了一份 width 推挤，拖拽增量需扣掉，避免位移翻倍
+    const dragShift = (out - (startingOpen ? width : 0)) * openSign
+    document.documentElement.style.setProperty(dragVar, `${dragShift}px`)
+    document.documentElement.style.setProperty('--main-transition', '0ms')
   },
   /** 拖拽落点：清内联样式后由 CSS transition 归位 */
   release: () => {
@@ -101,6 +107,8 @@ const makeDragStyles = (
     if (maskRef.current) {
       maskRef.current.style.opacity = ''
     }
+    document.documentElement.style.removeProperty(dragVar)
+    document.documentElement.style.removeProperty('--main-transition')
   },
 })
 
@@ -143,7 +151,14 @@ export const useEdgeDrawer = ({
     if (!drawer) {
       return
     }
-    const { trackOut, release } = makeDragStyles(openSign, shadowVar, drawerRef, maskRef)
+    const { trackOut, release } = makeDragStyles(
+      openSign,
+      true,
+      side === 'left' ? '--drawer-drag' : '--panel-drag',
+      shadowVar,
+      drawerRef,
+      maskRef
+    )
     const session = createDragSession(drawer.offsetWidth, event.clientX, event.clientY)
     let velocity = 0
     let claimed = false
@@ -207,7 +222,14 @@ export const useEdgeDrawer = ({
       if (!drawer) {
         return
       }
-      const { trackOut, release } = makeDragStyles(openSign, shadowVar, drawerRef, maskRef)
+      const { trackOut, release } = makeDragStyles(
+        openSign,
+        false,
+        side === 'left' ? '--drawer-drag' : '--panel-drag',
+        shadowVar,
+        drawerRef,
+        maskRef
+      )
       const session = createDragSession(drawer.offsetWidth, down.clientX, down.clientY)
       let velocity = 0
       let claimed = false

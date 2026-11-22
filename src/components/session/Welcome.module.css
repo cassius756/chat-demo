@@ -2,6 +2,20 @@
   position: absolute;
   inset: 0;
   display: flex;
+  animation: page-enter 200ms var(--ds-ease-standard);
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .container {
+    animation: none;
+  }
 }
 
 .welcome {
@@ -14,6 +28,19 @@
   max-width: var(--message-list-max-width);
   margin: auto;
   padding: 0 32px 64px;
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.brandMark {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 18px;
+  animation: welcome-in 360ms var(--ds-ease-decelerate);
 }
 
 .greeting {
@@ -37,6 +64,12 @@
 }
 
 @media (max-width: 439px) {
+  .brandMark {
+    width: 56px;
+    height: 56px;
+    margin-bottom: 14px;
+  }
+
   .greeting {
     font-size: var(--ds-font-size-xl);
     line-height: 1.75rem;
@@ -60,6 +93,10 @@
 
   .greeting {
     flex-shrink: 0;
+    margin: 0;
+  }
+
+  .intro {
     margin: auto 0;
   }
 

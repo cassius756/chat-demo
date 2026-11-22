@@ -16,7 +16,7 @@
 | #6 测试安全网绕开 store | ◐ 部分 | 新增 store 发送编排测试；fake-indexeddb/多标签/导入事务仍待补 |
 | #7 CI 不跑测试 | ✅ 已由 `5791b1a` 完成 | 全分支 `type/lint/test/build`；本轮未改 |
 
-验证结果：`tsc` 0 错误、**97 个测试全部通过**（12 个文件）、oxlint **0/0**（151 文件）、生产构建成功（约 1.0s）。真实 API 与真机仍受环境限制，见第五节。
+验证结果：`tsc` 0 错误、**101 个测试全部通过**（14 个文件）、oxlint **0/0**（154 文件）、生产构建成功（约 1.4s）。真实 API 与真机仍受环境限制，见第五节。
 
 ---
 
@@ -145,14 +145,16 @@ export type SessionSettings = {
 | [reply.test.ts](../src/services/chat/reply.test.ts) | 孤立调用、孤立结果、失败结果配对、原有缺签名用例 |
 | [roundtrip.test.ts](../src/services/chat/history/roundtrip.test.ts) | 会话级设置往返；全部未设置时不写扩展字段 |
 | [schema.test.ts](../src/services/chat/history/schema.test.ts) | 设置字段校验、缺省归档、部分字段按 `null`、非法类型报错 |
+| [nativeExport.test.ts](../src/services/chat/history/nativeExport.test.ts) | 原生桥分块 Base64、完成/取消、无桥回退 |
+| [exportArchive.test.ts](../src/services/chat/history/exportArchive.test.ts) | 导出 ZIP 可被 `readArchive` 解析，含 `session_settings` 与图片原件 |
 
 ### 命令结果
 
 ```text
 node node_modules/typescript/bin/tsc -p tsconfig.json        exit 0
-node node_modules/vitest/vitest.mjs run --pool=threads       12 files / 97 tests passed
-node node_modules/oxlint/dist/cli.js src rspack.config.ts scripts   0 warning / 0 error (151 files)
-node scripts/build.mjs                                       Rspack compiled successfully in 1.05 s
+node node_modules/vitest/vitest.mjs run --pool=threads       14 files / 101 tests passed
+node node_modules/oxlint/dist/cli.js src rspack.config.ts scripts   0 warning / 0 error (154 files)
+node scripts/build.mjs                                       Rspack compiled successfully in 1.40 s
 ```
 
 > `--pool=threads` 仍是本会话沙箱绕开 fork `EPERM` 的方式；CI 使用默认 `forks`。
@@ -160,7 +162,7 @@ node scripts/build.mjs                                       Rspack compiled suc
 ### 尚未验证
 
 1. **真实 API**：孤儿 `read_link` 的修复方向正确，但「服务端是否强校验配对」仍只在真实请求中可确认；
-2. **Android 真机**：触屏常显、缩放后的图片上传、流式期间杀进程恢复均未在本轮连接设备验证；
+2. **Android 真机**：触屏常显、缩放后的图片上传、流式期间杀进程恢复均未在本轮连接设备验证；Android 导出已在真机验证（见第八节）；
 3. **官方客户端兼容**：本 fork 导出的 `session_settings` 是否被 DeepSeek 网页端导入器忽略，需要在网页端实测一次；
 4. **流式写放大**：2 秒整会话写入在超大/超长会话下的 CPU 与 IDB 压力未做 profiling；
 5. **P1 #6 剩余**：`fake-indexeddb` 的完整存储集成测试、多标签页协调、导入事务回滚仍未补。
@@ -191,7 +193,51 @@ src/components/messages/AssistantMessage.module.css
 src/components/messages/UserMessage.module.css
 src/components/chatInput/ChatInput.module.css
 src/components/files/FileCard.module.css
+src/services/chat/history/nativeExport.ts     （新增，原生导出桥客户端）
+src/services/chat/history/nativeExport.test.ts（新增）
+src/services/chat/history/exportArchive.test.ts（新增，ZIP 回归）
+src/components/settings/SettingsDialog.tsx    （导出分支：原生分享 / 浏览器下载）
+android/app/src/main/java/com/chatdemo/app/HistoryExport.java（新增）
+android/app/src/main/java/com/chatdemo/app/MainActivity.java （注入 JS 接口）
 ```
+
+---
+
+## 八、追加修复：Android 导出（2026-11-22）
+
+### 现象与根因
+
+- 现象：Android App 内点「下载」后没有文件；桌面浏览器正常。
+- 真机复现（Android 14 / WebView 130）：导出逻辑走完并创建了
+  `blob:https://localhost/...` 的 anchor，`download` 文件名正确，但 WebView 没有
+  DownloadListener，系统下载器也收不到 blob，文件不会落地。
+- `navigator.share` 在该 WebView 中为 `undefined`，Web Share API 不可用。
+
+### 修复
+
+| 层 | 改动 |
+| --- | --- |
+| Android | 新增 [HistoryExport.java](../android/app/src/main/java/com/chatdemo/app/HistoryExport.java)：`begin/append/finish/cancel` 接收分块 Base64，写入 `cache/exports`，完成后用 FileProvider + `ACTION_SEND` 弹系统分享面板 |
+| Android | [MainActivity.java](../android/app/src/main/java/com/chatdemo/app/MainActivity.java) 在 `super.onCreate` 后注入 `HistoryExport` JS 接口 |
+| Web | 新增 [nativeExport.ts](../src/services/chat/history/nativeExport.ts)：512KB 分块、Base64 编码、失败回滚；桌面无桥时回退浏览器下载 |
+| Web | [SettingsDialog.tsx](../src/components/settings/SettingsDialog.tsx) 导出后按 `canNativeExport()` 分支；浏览器下载改为把临时 anchor 挂到 `document.body` 再点击（兼容 Safari/WebView 旧实现） |
+
+### 真机验证
+
+- 安装新 debug APK 后，`window.HistoryExport` 存在；
+- 点「下载」后缓存生成 `cache/exports/deepseek_data-2026-11-22.zip`（14,305 bytes）；
+- ZIP 含 `manifest.json`、5 个会话 JSON、`chat_session_index.json`，用
+  `System.IO.Compression` 可正常打开；
+- `topResumedActivity=com.android.intentresolver/.ChooserActivity`，系统分享面板已弹出；
+- 桌面 Chromium 仍能下载（1,399 bytes，含 manifest/session/index）。
+
+### 仍有限制
+
+- 超大归档（数百 MB）会先在内存生成完整 Blob，再分块过桥；WebView 内存与分享面板
+  对大文件的处理未做压力测试；
+- 分享面板由用户选择保存位置（文件/网盘），不再直接写 Downloads；
+- 原生桥暴露给 WebView 页面，依赖应用只加载本地 `https://localhost` 内容且不开放
+  任意导航。
 
 ---
 
@@ -203,12 +249,18 @@ src/components/files/FileCard.module.css
 git restore src/services/chat/store.ts src/services/chat/reply.ts \
   src/services/chat/types.ts src/services/chat/history \
   src/services/attachments.ts src/services/api/client.ts \
+  src/services/chat/history/nativeExport.ts \
+  src/components/settings/SettingsDialog.tsx \
   src/components/messages/AssistantMessage.module.css \
   src/components/messages/UserMessage.module.css \
   src/components/chatInput/ChatInput.module.css \
   src/components/files/FileCard.module.css \
+  android/app/src/main/java/com/chatdemo/app/MainActivity.java \
   README.md README.zh-CN.md
-rm src/services/chat/store.test.ts src/utils/resizeUploadImage.ts
+rm src/services/chat/store.test.ts src/utils/resizeUploadImage.ts \
+  src/services/chat/history/nativeExport.test.ts \
+  src/services/chat/history/exportArchive.test.ts \
+  android/app/src/main/java/com/chatdemo/app/HistoryExport.java
 ```
 
 `dist/` 与 Android assets 是构建产物，重新 `pnpm build` 即可。

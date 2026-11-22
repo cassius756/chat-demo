@@ -2,6 +2,11 @@ import type { zh } from './zh.js'
 
 export const en = {
   welcomeMessageChat250808: 'How can I help you?',
+  welcomeMorningChat: 'Good morning. What would you like to talk about?',
+  welcomeAfternoonChat: 'Good afternoon. What would you like to talk about?',
+  welcomeEveningChat: 'Good evening. What would you like to talk about?',
+  siderSearchPlaceholder: 'Search chats',
+  siderSearchEmpty: 'No chats found',
   contentCaveat: 'AI-generated, for reference only',
   expandSiderbarButton: 'Open sidebar',
   collapseSiderbarButton: 'Close sidebar',

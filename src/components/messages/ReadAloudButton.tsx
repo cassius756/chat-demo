@@ -15,6 +15,7 @@ export const ReadAloudButton = ({ messageId, text }: { messageId: string; text: 
   const status = useReadAloud((state) => (state.messageId === messageId ? state.status : 'idle'))
   return (
     <IconButton
+      size="m"
       icon={status === 'idle' ? <IconPlayMediaOutline16 /> : <ReadingBars mode={status} />}
       tooltip={status === 'idle' ? t('ttsPlay') : t('ttsStop')}
       tooltipPlacement="bottom"

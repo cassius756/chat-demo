@@ -1,5 +1,10 @@
 export const zh = {
   welcomeMessageChat250808: '今天有什么可以帮到你？',
+  welcomeMorningChat: '早上好，今天想聊点什么？',
+  welcomeAfternoonChat: '下午好，今天想聊点什么？',
+  welcomeEveningChat: '晚上好，今天想聊点什么？',
+  siderSearchPlaceholder: '搜索对话',
+  siderSearchEmpty: '没有找到对话',
   contentCaveat: '内容由 AI 生成，请仔细甄别',
   expandSiderbarButton: '打开边栏',
   collapseSiderbarButton: '收起边栏',

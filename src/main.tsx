@@ -28,3 +28,14 @@ setupTheme()
 void setupNative()
 
 createRoot(document.getElementById('root') as HTMLElement).render(<App />)
+
+// 原生 splash 退场后由页内同款标记接力，等首次绘制完成再淡出，避免白闪/黑闪。
+const bootSplash = document.getElementById('boot-splash')
+if (bootSplash) {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      bootSplash.classList.add('is-hidden')
+      setTimeout(() => bootSplash.remove(), 200)
+    })
+  })
+}
