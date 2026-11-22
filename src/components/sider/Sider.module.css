@@ -326,6 +326,7 @@
 .mobile {
   width: var(--ds-drawer-width);
   max-width: calc(100vw - 48px);
+  border-right: none;
 
   .search {
     height: 44px;

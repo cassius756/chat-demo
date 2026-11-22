@@ -36,9 +36,9 @@ body {
   --ds-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ds-duration-entering: 210ms;
   --ds-duration-modal: 240ms;
-  /* 侧边抽屉：官方 DeepSeek 式整块推挤，主内容不缩放 */
+  /* 侧边抽屉：左右共用同一宽度/时长，避免左抽屉与右面板推挤距离不一致 */
   --ds-duration-drawer: 280ms;
-  --ds-drawer-width: 240px;
+  --ds-drawer-width: var(--ds-panel-width);
   --ds-panel-width: 300px;
 
   --ds-font-family-code:

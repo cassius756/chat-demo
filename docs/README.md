@@ -15,7 +15,7 @@
 | [07-independent-review.md](07-independent-review.md)                         | 对当前 HEAD 的独立复核：事实基线、机制复核、P1–P3 缺陷、上游对照与下一步     | 无必现 P0；三条 P1 暗账：崩溃丢正文、归档丢会话设置、未合入上游大图修复     |
 | [08-local-toolchain.md](08-local-toolchain.md)                               | 本地工具链修复：跨平台脚本、pnpm/JDK 版本与路径、CI、VS Code、环境自检       | 构建/打包不再依赖 Git Bash；JAVA_HOME/ANDROID_HOME 已设置；90 测试与 Android 构建通过 |
 | [09-data-layer-p1.md](09-data-layer-p1.md)                                   | 07 数据层 P1 实施：流式耐久性、归档会话设置、上游大图修复、read_link 配对、触屏操作、Android 导出 | 101 测试全绿；Android 导出已真机验证；真实 API/官方归档兼容仍待验证 |
-| [10-android-visual-pass.md](10-android-visual-pass.md)                       | Android 视觉对齐：系统栏、品牌标记、图标/启动图、输入区、操作尺寸、抽屉搜索、触感、页面过渡、splash 交接、预测性返回、侧栏推挤 | 浅色白导航栏/深色深导航栏；侧栏宽 240dp、主内容整体推挤；104 测试 |
+| [10-android-visual-pass.md](10-android-visual-pass.md)                       | Android 视觉对齐：系统栏、品牌标记、图标/启动图、输入区、操作尺寸、抽屉搜索、触感、页面过渡、splash 交接、预测性返回、侧栏推挤 | 浅色白导航栏/深色深导航栏；左右侧栏统一 300dp、主内容整体推挤；104 测试 |
 
 ## 会话背景速览
 

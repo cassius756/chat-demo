@@ -20,7 +20,7 @@
 | 页面过渡 | Welcome/SessionView 200ms 淡入上移；会话切换按 id 重挂载 | 降低页面硬切感 |
 | Splash 交接 | 原生 splash → 页内同款品牌标记 → 淡出 | 避免白闪/黑闪；含深色 splash |
 | 预测性返回 | `enableOnBackInvokedCallback=true` | 抽屉/设置/主页返回链正常 |
-| 侧栏动效 | 240dp 抽屉 + 主内容整体推挤 + 雾化遮罩；拖拽跟手 | 对齐官方 DeepSeek，不再缩放/圆角 |
+| 侧栏动效 | 左右统一 300dp 抽屉/面板 + 主内容整体推挤 + 雾化遮罩；拖拽跟手 | 左右对称；官方实测 240dp，按右面板观感统一为 300dp |
 
 未改：顶部栏滚动隐藏（项目既有的 Telegram 行为）、置顶分组、Android 15 edge-to-edge 完整适配。这些仍按 07/08 的清单推进。
 
@@ -125,19 +125,21 @@
 - 主内容被一层轻白蒙层 + 较强模糊压暗，而不是 Telegram 式缩小分层的深色遮罩；
 - 抽屉本体只有轻微右缘阴影。
 
+实现时发现左侧 240dp 与右侧会话设置面板 300dp 的推挤距离不一致，实际操作中右面板观感更完整。因此**统一为 300dp**：左右使用同一个 `--ds-panel-width`，主内容分别 ±300px，先消除左右差异；如果后续要求严格复刻官方宽度，只需把 `--ds-drawer-width` 与 `--ds-panel-width` 同时改为 240px。
+
 对应实现：
 
-- [theme.css](../src/app/theme.css)：新增 `--ds-duration-drawer: 280ms`、`--ds-drawer-width: 240px`、`--ds-panel-width: 300px`；
-- [App.module.css](../src/app/App.module.css)：`.mainRecede` 改为 `--main-push: 240px`，`.mainPush` 改为 `-300px`；主内容兼容拖拽变量；
-- [Sider.module.css](../src/components/sider/Sider.module.css)：移动端抽屉 240px、280ms、轻阴影、白蒙层 + `blur(8px)`；
+- [theme.css](../src/app/theme.css)：`--ds-duration-drawer: 280ms`、`--ds-drawer-width: var(--ds-panel-width)`、`--ds-panel-width: 300px`；
+- [App.module.css](../src/app/App.module.css)：`.mainRecede` 使用 `--main-push: 300px`，`.mainPush` 使用 `-300px`；主内容兼容拖拽变量；
+- [Sider.module.css](../src/components/sider/Sider.module.css)：移动端抽屉 300px、280ms、轻阴影、白蒙层 + `blur(8px)`、去掉与右面板不一致的右描边；
 - [useEdgeDrawer.ts](../src/components/sider/useEdgeDrawer.ts)：拖拽时同步写入 `--drawer-drag`/`--panel-drag` 与 `--main-transition: 0ms`，主内容跟手移动；松手回到类过渡；
 - [SessionSettingsPanel.module.css](../src/components/session/SessionSettingsPanel.module.css)：右侧会话设置面板镜像同一套推挤/雾化语言。
 
 真机验证：
 
-- 慢速边缘滑动中截图，抽屉拉出约 170px 时主内容同步右移约 170px；
-- 松手后完整打开：抽屉 660px、主内容右移 660px、右侧只露 420px；
-- 右侧会话设置面板打开时主内容左移 300px，同样雾化。
+- 左右侧栏均为 300dp（1080px 屏约 825px），主内容分别左/右移 300dp；
+- 慢速边缘滑动中主内容与抽屉/面板同步位移；
+- 左抽屉不再出现 240dp 与右面板 300dp 的推挤距离差异。
 
 ---
 
@@ -148,7 +150,7 @@
 - oxlint **0/0**（157 文件）；
 - 生产构建成功；
 - Android debug APK 构建成功（6.19MB），已安装到设备；
-- 真机截图：浅色导航栏白底深色图标；深色导航栏深底浅色图标；首页品牌标记 + 动态问候；输入为空时无发送箭头，输入文字后发送箭头出现；消息操作图标明显增大；抽屉搜索可过滤 `OK` 两条会话并显示清除按钮；系统强制横屏时应用仍保持竖屏；页内 `#boot-splash` 已在首帧后移除，`page-enter` 动画为 0.2s；抽屉/设置返回后仍在应用内；侧栏慢滑中主内容与抽屉同步位移。
+- 真机截图：浅色导航栏白底深色图标；深色导航栏深底浅色图标；首页品牌标记 + 动态问候；输入为空时无发送箭头，输入文字后发送箭头出现；消息操作图标明显增大；抽屉搜索可过滤 `OK` 两条会话并显示清除按钮；系统强制横屏时应用仍保持竖屏；页内 `#boot-splash` 已在首帧后移除，`page-enter` 动画为 0.2s；抽屉/设置返回后仍在应用内；左右侧栏均 300dp，主内容同步推挤。
 
 ---
 
