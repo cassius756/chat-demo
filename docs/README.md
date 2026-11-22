@@ -1,6 +1,6 @@
 # 项目分析与发展文档
 
-> 本目录记录对 chat-demo（DeepSeek 官方演示客户端 fork）的完整分析思考与实施记录。01-05 产生于 2026-11-20 的深度工作会话（项目架构分析、与 AI Agent 项目/网页版对话的对比、优化发展方向规划、Android 打包实录、战略定位思考）；06 记录 2026-11-21 的定位转向与视觉演化。
+> 本目录记录对 chat-demo（DeepSeek 官方演示客户端 fork）的完整分析思考与实施记录。01-05 产生于 2026-11-20 的深度工作会话（项目架构分析、与 AI Agent 项目/网页版对话的对比、优化发展方向规划、Android 打包实录、战略定位思考）；06 记录 2026-11-21 的定位转向与视觉演化；07 为 2026-11-22 对当前 HEAD 的独立复核与纠偏；08 记录 2026-11-22 的本地工具链修复。
 
 ## 文档索引（建议按序阅读）
 
@@ -12,6 +12,8 @@
 | [04-android-packaging.md](04-android-packaging.md)                           | Android Capacitor 打包与真机十项验证实录                                    | 含 MODIFY_AUDIO_SETTINGS 权限根因、CDP 测试方法学                          |
 | [05-strategy-chat-client-vs-agent.md](05-strategy-chat-client-vs-agent.md)   | 战略定位：对话客户端 vs 移动端 Agent                                        | 不做 agent 不等于放弃 agent——积累的资产全部是 agent 前端的资产             |
 | [06-personal-use-and-telegram-visuals.md](06-personal-use-and-telegram-visuals.md) | 个人使用转向 + Telegram 视觉语言全程（裁剪/主题实验封存/动效与手势系统）     | 颜色默认、动效/细节/手势 Telegram 化；含动效令牌表与全部效果清单           |
+| [07-independent-review.md](07-independent-review.md)                         | 对当前 HEAD 的独立复核：事实基线、机制复核、P1–P3 缺陷、上游对照与下一步     | 无必现 P0；三条 P1 暗账：崩溃丢正文、归档丢会话设置、未合入上游大图修复     |
+| [08-local-toolchain.md](08-local-toolchain.md)                               | 本地工具链修复：跨平台脚本、pnpm/JDK 版本与路径、CI、VS Code、环境自检       | 构建/打包不再依赖 Git Bash；JAVA_HOME/ANDROID_HOME 已设置；90 测试与 Android 构建通过 |
 
 ## 会话背景速览
 
@@ -30,3 +32,5 @@
 - **系统提示词定稿为会话级属性**：每个会话的「会话设置」面板中修改（信息/提示词/参数/用量），不经对话内容、无全局入口
 - **视觉方向**：主题/颜色定制全部移除，默认观感 + Telegram 式动效/细节/手势（见 06 效果清单）
 - 分支：`android-capacitor`（主线，顶端 `e1571f6`）、`telegram-theme-import`（主题导入实验封存）
+
+> 注：上面的状态速览为 2026-11-21 的历史快照。07 复核时 HEAD 已推进到 `bad759f`（浮动日期胶囊已移除），后续状态与纠偏以 [07-independent-review.md](07-independent-review.md) 为准。
