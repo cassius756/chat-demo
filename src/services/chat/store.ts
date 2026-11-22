@@ -1044,6 +1044,8 @@ const waitForRetry = (attempt: number, signal: AbortSignal) =>
  */
 const streamReply = async (sessionId: string, initial: AssistantMessage, request: Request) => {
   const controller = new AbortController()
+  // 续写沿用之前阶段的 usage，新请求的用量在 applyEvent 中累加
+  const usageBase = request.prefix?.usage
   if (!getSession(sessionId)?.title) {
     titleRequests.add(controller)
   }
@@ -1114,7 +1116,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             titleRequests.delete(controller)
           }
           const now = Date.now()
-          reply = applyEvent(reply, event, now, blockIndexes)
+          reply = applyEvent(reply, event, now, blockIndexes, usageBase)
           // 按固定间隔落盘进行中的回复；rAF 只负责界面，不能让崩溃丢掉整轮内容。
           if (now - lastPersistAt >= STREAM_PERSIST_INTERVAL) {
             lastPersistAt = now

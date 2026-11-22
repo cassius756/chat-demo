@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import { setDraftSettings, useDraftSettings } from '../../services/chat/draftSettings.js'
+import { estimateSessionCost, formatCost } from '../../services/chat/pricing.js'
 import { DEFAULT_SYSTEM_PROMPT } from '../../services/chat/prompt.js'
 import { updateSessionSettings } from '../../services/chat/store.js'
 import type { Session } from '../../services/chat/types.js'
@@ -24,10 +25,13 @@ import styles from './SessionSettingsPanel.module.css'
 
 const MAX_TOKEN_OPTIONS = [4096, 8192, 16384, 32768]
 
-/** 本会话用量：遍历全部消息（含分支）的 usage 聚合 */
-const useSessionUsage = (session: Session | undefined) =>
+/** 本会话用量：遍历全部消息（含分支）的 usage 聚合；面板关闭时不扫描。 */
+const useSessionUsage = (session: Session | undefined, enabled: boolean) =>
   useMemo(() => {
     const totals = { inputTokens: 0, outputTokens: 0, cacheRead: 0, cacheWrite: 0 }
+    if (!enabled) {
+      return { ...totals, replies: 0 }
+    }
     let replies = 0
     for (const message of session?.messages ?? []) {
       const usage = message.role === 'assistant' ? message.usage : undefined
@@ -41,7 +45,7 @@ const useSessionUsage = (session: Session | undefined) =>
       totals.cacheWrite += usage.cache_creation_input_tokens
     }
     return { ...totals, replies }
-  }, [session?.messages])
+  }, [session?.messages, enabled])
 
 /**
  * 会话设置右侧边栏：只负责会话属性，不再重复输入框已有的深度思考/搜索开关。
@@ -58,7 +62,11 @@ export const SessionSettingsPanel = ({ session }: { session?: Session }) => {
     () => readPendingPrompt(promptKey) ?? current.systemPrompt ?? ''
   )
   const [discardOpen, setDiscardOpen] = useState(false)
-  const usage = useSessionUsage(session)
+  const usage = useSessionUsage(session, open)
+  const cost = useMemo(
+    () => (open ? estimateSessionCost(session?.messages ?? []) : null),
+    [open, session?.messages]
+  )
   const savedPrompt = (current.systemPrompt ?? '').trim()
   const dirty = (promptValue.trim() || '') !== savedPrompt
   const dirtyRef = useRef(dirty)
@@ -118,8 +126,35 @@ export const SessionSettingsPanel = ({ session }: { session?: Session }) => {
     enabled: !drawerOpen,
   })
 
+  // 关闭态从键盘/读屏树中移除，避免 Tab 进入屏幕外的面板
+  useEffect(() => {
+    const panel = panelRef.current
+    if (panel) {
+      ;(panel as HTMLDivElement & { inert: boolean }).inert = !open
+    }
+  }, [open])
+
   const maxTokens =
-    current.maxOutputTokens !== undefined ? String(current.maxOutputTokens) : 'unlimited'
+    current.maxOutputTokens && current.maxOutputTokens > 0
+      ? String(current.maxOutputTokens)
+      : 'unlimited'
+  const maxTokenOptions = [
+    { value: 'unlimited', label: t('sessionSettingsMaxTokensUnlimited') },
+    ...MAX_TOKEN_OPTIONS.map((value) => ({
+      value: String(value),
+      label: formatNumber(value),
+    })),
+  ]
+  if (
+    current.maxOutputTokens &&
+    current.maxOutputTokens > 0 &&
+    !MAX_TOKEN_OPTIONS.includes(current.maxOutputTokens)
+  ) {
+    maxTokenOptions.push({
+      value: String(current.maxOutputTokens),
+      label: formatNumber(current.maxOutputTokens),
+    })
+  }
 
   const discardPrompt = () => {
     clearPendingPrompt(promptKey)
@@ -140,6 +175,7 @@ export const SessionSettingsPanel = ({ session }: { session?: Session }) => {
         className={clsx(styles.panel, open && styles.panelOpen, dragging && styles.noTransition)}
         role="dialog"
         aria-modal="true"
+        aria-hidden={!open}
         aria-labelledby={titleId}
         onPointerDown={onDrawerPointerDown}
       >
@@ -148,7 +184,7 @@ export const SessionSettingsPanel = ({ session }: { session?: Session }) => {
             {session ? t('sessionSettingsTitle') : t('sessionSettingsDraftTitle')}
           </div>
           <IconButton
-            size="m"
+            size="xl"
             icon={<IconCloseOutline16 />}
             aria-label={t('close')}
             onClick={requestClose}
@@ -213,13 +249,7 @@ export const SessionSettingsPanel = ({ session }: { session?: Session }) => {
               <Select
                 ariaLabel={t('sessionSettingsMaxTokens')}
                 value={maxTokens}
-                options={[
-                  { value: 'unlimited', label: t('sessionSettingsMaxTokensUnlimited') },
-                  ...MAX_TOKEN_OPTIONS.map((value) => ({
-                    value: String(value),
-                    label: formatNumber(value),
-                  })),
-                ]}
+                options={maxTokenOptions}
                 onChange={(value) =>
                   applySettings({
                     maxOutputTokens: value === 'unlimited' ? undefined : Number(value),
@@ -233,7 +263,11 @@ export const SessionSettingsPanel = ({ session }: { session?: Session }) => {
             <section>
               <h3 className={styles.sectionTitle}>{t('sessionSettingsUsage')}</h3>
               {usage.replies === 0 ? (
-                <div className={styles.description}>{t('usageStatsEmpty')}</div>
+                <div className={styles.description}>
+                  {session.messages.length > 0
+                    ? t('sessionUsageNoDetails')
+                    : t('usageStatsEmpty')}
+                </div>
               ) : (
                 <>
                   <div className={styles.usageTotals}>
@@ -256,6 +290,18 @@ export const SessionSettingsPanel = ({ session }: { session?: Session }) => {
                       {t('usageStatsCacheWrite', { count: formatNumber(usage.cacheWrite) })}
                     </span>
                   </div>
+                  <div className={styles.usageTotals}>
+                    <span>
+                      {t('sessionUsageCost', {
+                        cost:
+                          cost && cost.pricedReplies > 0 ? formatCost(cost.total) : '—',
+                      })}
+                    </span>
+                  </div>
+                  <div className={styles.description}>{t('sessionUsageCostHint')}</div>
+                  {cost && cost.unpricedReplies > 0 ? (
+                    <div className={styles.description}>{t('sessionUsageCostPartial')}</div>
+                  ) : null}
                 </>
               )}
             </section>

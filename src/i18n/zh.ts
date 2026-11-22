@@ -144,7 +144,12 @@ export const zh = {
   sessionSettingsParams: '会话参数',
   sessionSettingsMaxTokens: '输出上限',
   sessionSettingsMaxTokensUnlimited: '不限制',
-  sessionSettingsUsage: '本会话用量',
+  sessionSettingsUsage: '本会话用量（含分支）',
+  sessionUsageCost: '估算费用 {cost}',
+  sessionUsageCostHint:
+    '按请求时北京时间峰谷价估算，未扣除法定节假日；不含文件解析/OCR/语音，以官方账单为准。',
+  sessionUsageCostPartial: '部分回答缺少用量或模型，未计入估算。',
+  sessionUsageNoDetails: '该会话没有可用的用量明细（可能来自导入或旧数据）。',
   sessionPromptDescription: '仅本会话生效；留空使用官方默认身份，自定义内容会整体替换默认身份。',
   sessionPromptDraftDescription: '仅本次新对话生效；留空使用官方默认身份，自定义内容会整体替换默认身份。',
   sessionPromptFollowGlobal: '恢复默认',

@@ -149,7 +149,12 @@ export const en = {
   sessionSettingsParams: 'Parameters',
   sessionSettingsMaxTokens: 'Output limit',
   sessionSettingsMaxTokensUnlimited: 'Unlimited',
-  sessionSettingsUsage: 'Session usage',
+  sessionSettingsUsage: 'Session usage (incl. branches)',
+  sessionUsageCost: 'Estimated cost {cost}',
+  sessionUsageCostHint:
+    'Estimated with Beijing-time peak/off-peak rates (holidays not excluded). Excludes file parsing/OCR/speech; refer to the official bill.',
+  sessionUsageCostPartial: 'Some replies lack usage or a model and are excluded.',
+  sessionUsageNoDetails: 'No usage details for this session (possibly imported or legacy data).',
   sessionPromptDescription:
     'Applies to this session only. Empty uses the official default identity; custom text replaces it entirely.',
   sessionPromptDraftDescription:

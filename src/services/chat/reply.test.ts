@@ -187,6 +187,36 @@ describe('applyEvent', () => {
     expect(result.usage?.output_tokens).toBe(42)
   })
 
+  it('续写时把前一阶段用量与新请求用量相加', () => {
+    const base = usage(100)
+    const initial = reply({ usage: base, status: 'streaming' })
+    const indexes = new Map<number, number>()
+    const afterStart = applyEvent(
+      initial,
+      { type: 'message_start', message: { id: 'm2', model: 'deepseek-flash', usage: usage(10) } },
+      1000,
+      indexes,
+      base
+    )
+    const afterDelta = applyEvent(
+      afterStart,
+      {
+        type: 'message_delta',
+        delta: { stop_reason: 'end_turn', stop_sequence: null },
+        usage: usage(20),
+      },
+      1000,
+      indexes,
+      base
+    )
+    expect(afterDelta.usage).toMatchObject({
+      input_tokens: 120,
+      output_tokens: 120,
+      cache_creation_input_tokens: 0,
+      cache_read_input_tokens: 0,
+    })
+  })
+
   it('事件序号与本地块下标解耦：跳过的块不占位', () => {
     // 服务端 index 5 的块在本地应是第 0 个
     const result = applyEvents([blockStart(5, { type: 'text', text: '唯一' })])

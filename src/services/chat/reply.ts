@@ -3,6 +3,7 @@ import type {
   FileBlockParam,
   MessageParam,
   MessageStreamEvent,
+  MessageUsage,
   OutputBlockStart,
   TextBlockParam,
 } from '../api/types.js'
@@ -65,21 +66,39 @@ const updateBlock = (
   return { ...reply, blocks }
 }
 
+/** 合并两段请求用量；续写时把前一阶段与新请求相加，避免覆盖少计。 */
+export const addUsage = (base: MessageUsage | undefined, next: MessageUsage): MessageUsage =>
+  base
+    ? {
+        input_tokens: base.input_tokens + next.input_tokens,
+        cache_creation_input_tokens:
+          base.cache_creation_input_tokens + next.cache_creation_input_tokens,
+        cache_read_input_tokens: base.cache_read_input_tokens + next.cache_read_input_tokens,
+        output_tokens: base.output_tokens + next.output_tokens,
+      }
+    : next
+
 /**
  * 把一个流式事件合并进回复：只追加可识别的内容块，用本次请求的临时索引映射处理增量。
  * 跳过的块不占位；续写直接追加到已有内容之后，message_delta 更新结束原因与累计用量。
+ * usageBase 为续写前已产生的用量，新请求的 usage 与之相加。
  */
 export const applyEvent = (
   reply: AssistantMessage,
   event: MessageStreamEvent,
   now: number,
-  blockIndexes: Map<number, number>
+  blockIndexes: Map<number, number>,
+  usageBase?: MessageUsage
 ): AssistantMessage => {
   const next: AssistantMessage =
     reply.status === 'streaming' ? reply : { ...reply, status: 'streaming' }
+  const mergeUsage = (usage: MessageUsage) => addUsage(usageBase, usage)
   switch (event.type) {
     case 'message_start':
-      return { ...next, usage: event.message.usage ?? next.usage }
+      return {
+        ...next,
+        usage: event.message.usage ? mergeUsage(event.message.usage) : next.usage,
+      }
     case 'content_block_start': {
       blockIndexes.delete(event.index)
       const block = toReplyBlock(event.content_block, now)
@@ -129,7 +148,7 @@ export const applyEvent = (
         ...next,
         stopReason: event.delta.stop_reason,
         stopDetails: event.delta.stop_details,
-        usage: event.usage ?? next.usage,
+        usage: event.usage ? mergeUsage(event.usage) : next.usage,
       }
     default:
       return next
