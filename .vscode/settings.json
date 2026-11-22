@@ -1,0 +1,21 @@
+{
+  "files.eol": "\n",
+  "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": true,
+  "editor.formatOnSave": false,
+  "eslint.enable": false,
+  "prettier.enable": false,
+  "search.exclude": {
+    "**/dist": true,
+    "**/android/app/build": true,
+    "**/android/app/src/main/assets/public": true,
+    "**/android/.gradle": true
+  },
+  "files.watcherExclude": {
+    "**/node_modules/**": true,
+    "**/dist/**": true,
+    "**/android/app/build/**": true,
+    "**/android/app/src/main/assets/public/**": true,
+    "**/android/.gradle/**": true
+  }
+}

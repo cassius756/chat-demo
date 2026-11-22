@@ -1,0 +1,50 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "type",
+      "type": "shell",
+      "command": "pnpm type",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "lint",
+      "type": "shell",
+      "command": "pnpm lint",
+      "problemMatcher": []
+    },
+    {
+      "label": "test",
+      "type": "shell",
+      "command": "pnpm test",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "build",
+      "type": "shell",
+      "command": "pnpm build",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "check:env",
+      "type": "shell",
+      "command": "pnpm check:env",
+      "problemMatcher": []
+    },
+    {
+      "label": "android:apk",
+      "type": "shell",
+      "command": "pnpm android:apk",
+      "problemMatcher": []
+    },
+    {
+      "label": "android:install",
+      "type": "shell",
+      "command": "pnpm android:install",
+      "problemMatcher": []
+    }
+  ]
+}
