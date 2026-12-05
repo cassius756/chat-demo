@@ -1,6 +1,6 @@
 # 项目分析与发展文档
 
-> 本目录记录对 chat-demo（DeepSeek 官方演示客户端 fork）的完整分析思考与实施记录。01-05 产生于 2026-11-20 的深度工作会话（项目架构分析、与 AI Agent 项目/网页版对话的对比、优化发展方向规划、Android 打包实录、战略定位思考）；06 记录 2026-11-21 的定位转向与视觉演化；07 为 2026-11-22 对当前 HEAD 的独立复核与纠偏；08 记录 2026-11-22 的本地工具链修复；09 记录 07 数据层 P1 的实施；10 记录 Android 视觉对齐。
+> 本目录记录对 chat-demo（DeepSeek 官方演示客户端 fork）的完整分析思考与实施记录。01-05 产生于 2026-11-20 的深度工作会话（项目架构分析、与 AI Agent 项目/网页版对话的对比、优化发展方向规划、Android 打包实录、战略定位思考）；06 记录 2026-11-21 的定位转向与视觉演化；07 为 2026-11-22 对当前 HEAD 的独立复核与纠偏；08 记录 2026-11-22 的本地工具链修复；09 记录 07 数据层 P1 的实施；10 记录 Android 视觉对齐；11 记录 2026-12-04/05 的服务器部署（v0 静态站、v1 私有 API 网关、v2A 持久化服务端化）。
 
 ## 文档索引（建议按序阅读）
 
@@ -16,6 +16,7 @@
 | [08-local-toolchain.md](08-local-toolchain.md)                               | 本地工具链修复：跨平台脚本、pnpm/JDK 版本与路径、CI、VS Code、环境自检       | 构建/打包不再依赖 Git Bash；JAVA_HOME/ANDROID_HOME 已设置；90 测试与 Android 构建通过 |
 | [09-data-layer-p1.md](09-data-layer-p1.md)                                   | 07 数据层 P1 实施：流式耐久性、归档会话设置、上游大图修复、read_link 配对、触屏操作、Android 导出 | 101 测试全绿；Android 导出已真机验证；真实 API/官方归档兼容仍待验证 |
 | [10-android-visual-pass.md](10-android-visual-pass.md)                       | Android 视觉对齐 + 会话设置：系统栏、品牌、动效、侧栏、搜索、会话设置 P0、用量价格、手势修复 | 左右侧栏统一 300dp；用量续写累加；估算费用；122 测试 |
+| [11-server-deployment-and-persistence.md](11-server-deployment-and-persistence.md) | 服务器部署与 v2A 持久化：访问源决策、私有 API 网关（key 收口/SSE 透传）、会话持久化服务（LWW+墓碑+附件回源） | tailnet 即认证层；树合并同步被数据主场决策蒸发；db.ts 零改动；130 测试；备份闭环待办 |
 
 ## 会话背景速览
 
