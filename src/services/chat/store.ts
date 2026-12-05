@@ -24,6 +24,13 @@ import { takeDraftSettings } from './draftSettings.js'
 import { createLatestReminder } from './latestReminder.js'
 import { resolveSystemPrompt } from './prompt.js'
 import {
+  loadFile as loadFileSynced,
+  mirrorDelete,
+  mirrorReplace,
+  mirrorSession,
+  syncWithServer,
+} from './sync.js'
+import {
   applyEvent,
   canContinueReply,
   getContextRounds,
@@ -221,6 +228,10 @@ const persist = (sessionId: string) => {
           }))
           trimSessionCache()
         }
+        // 本地落盘成功后镜像到服务端；会话已被删除时跳过（删除路径自行写墓碑）
+        if (epoch === historyEpoch && !deletingSessions.has(sessionId)) {
+          mirrorSession(session)
+        }
       })
       .catch((error: unknown) => {
         db.reportStorageError('save session')(error)
@@ -319,6 +330,12 @@ export const initChat = (): Promise<void> => {
       const summaries = await db.loadSessionSummaries()
       if (epoch === historyEpoch) {
         set({ ready: true, sessions: sortSessions(summaries) })
+        // 界面就绪后再做远端同步（探活失败即跳过）；完成后刷新列表，epoch 守卫导入替换并发
+        void syncWithServer().then((synced) => {
+          if (epoch === historyEpoch && synced) {
+            set({ sessions: sortSessions(synced) })
+          }
+        })
       }
     } catch (error) {
       if (epoch === historyEpoch) {
@@ -447,6 +464,8 @@ export const replaceHistory = async (write: () => Promise<void>): Promise<number
       sessionSaveErrors: {},
       activeId: null,
     })
+    // 导入/清空是对历史的整体替换：推送新集合，服务端多余会话全部墓碑
+    mirrorReplace(summaries)
     return summaries.length
   } finally {
     set({ importingHistory: false })
@@ -494,7 +513,15 @@ export const renameSession = (id: string, title: string) => {
         session.id === id ? { ...session, title } : session
       ),
     }))
-    void db.renameSession(id, title).catch(db.reportStorageError('rename session'))
+    void db
+      .renameSession(id, title)
+      .then(() => db.loadSession(id))
+      .then((session) => {
+        if (session) {
+          mirrorSession(session)
+        }
+      })
+      .catch(db.reportStorageError('rename session'))
   }
 }
 
@@ -535,6 +562,12 @@ export const updateSessionSettings = (id: string, patch: SessionSettingsPatch) =
   } else {
     void db
       .updateSessionSettings(id, normalized)
+      .then(() => db.loadSession(id))
+      .then((session) => {
+        if (session) {
+          mirrorSession(session)
+        }
+      })
       .catch(db.reportStorageError('update session settings'))
   }
 }
@@ -564,6 +597,8 @@ const removeSessionData = async (id: string): Promise<boolean> => {
       return false
     }
     await db.deleteSession(id)
+    // 本地删除成功即写远端墓碑（同时取消该会话挂起的镜像，防止删后回魂）
+    mirrorDelete(id)
     if (epoch !== historyEpoch) {
       return true
     }
@@ -857,7 +892,7 @@ const ensureServerId = async (apiKey: string, file: FileAttachment): Promise<str
   if (task?.status === 'done') {
     return task.serverId
   }
-  const blob = await db.loadFile(file.id)
+  const blob = await loadFileSynced(file.id)
   if (!blob) {
     return null
   }

@@ -1,4 +1,4 @@
-import * as db from '../db.js'
+import { loadFile } from '../sync.js'
 import type { Session } from '../types.js'
 import { EXPORT_FORMAT_VERSION, type Manifest, type SessionIndexEntry } from './format.js'
 import { INDEX_PATH, MANIFEST_PATH, imagePath, sessionPath } from './paths.js'
@@ -24,7 +24,7 @@ export const exportArchive = async (
       if (message.role === 'user') {
         for (const file of message.files) {
           if (file.isImage && !originals.has(file.id)) {
-            originals.set(file.id, await db.loadFile(file.id))
+            originals.set(file.id, await loadFile(file.id))
           }
         }
       }
